@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cuartos · Sistema de Alquiler</title>
+  <link rel="stylesheet" href="../assets/styles/variables.css">
+  <link rel="stylesheet" href="../assets/styles/reset.css">
+  <link rel="stylesheet" href="../assets/styles/layout.css">
+  <link rel="stylesheet" href="../assets/styles/components.css">
+  <link rel="stylesheet" href="../assets/styles/tables.css">
+  <link rel="stylesheet" href="../assets/styles/forms.css">
+  <link rel="stylesheet" href="../assets/styles/animations.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <style>
+    .room-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: var(--sp-6);
+    }
+    .room-card {
+      background-color: var(--b1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-2xl);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all var(--t);
+    }
+    .room-card:hover { border-color: var(--border-strong); transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .room-card-img {
+      height: 120px;
+      background: linear-gradient(135deg, var(--p), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      color: white;
+      position: relative;
+    }
+    .room-card-img span { font-size: 3rem; opacity: 0.9; }
+    .room-floor-tag {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(0,0,0,0.3); color: #fff;
+      font-size: 0.65rem; font-weight: 800;
+      padding: 4px 10px; border-radius: var(--radius-full);
+      backdrop-filter: blur(8px); text-transform: uppercase;
+    }
+    .room-card-body { padding: var(--sp-6); flex: 1; }
+    .room-card-num  { font-size: 1.5rem; font-weight: 900; color: var(--bc); margin-bottom: 4px; }
+    .room-card-meta { font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: var(--sp-3); display: flex; align-items: center; gap: 6px; }
+    .room-card-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.6; margin-bottom: var(--sp-4); }
+    .room-tenant {
+      display: flex; align-items: center; gap: var(--sp-3);
+      padding: var(--sp-3);
+      background: var(--b2); border-radius: var(--radius-lg);
+      margin-top: var(--sp-4);
+    }
+    .room-tenant-name { font-size: 0.8125rem; font-weight: 700; color: var(--bc); }
+    .room-tenant-sub  { font-size: 0.75rem; color: var(--text-secondary); }
+    .room-card-foot {
+      padding: var(--sp-5) var(--sp-6);
+      background-color: var(--b2);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .room-price { font-size: 1.25rem; font-weight: 900; color: var(--p); }
+    .room-price small { font-size: 0.75rem; font-weight: 400; color: var(--text-secondary); }
+
+    .filter-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-8); }
+    .filter-chip {
+      display: flex; align-items: center; gap: 8px;
+      padding: 0.5rem 1rem; border-radius: var(--radius-full);
+      border: 1px solid var(--border); background-color: var(--b1);
+      color: var(--text-secondary); font-size: 0.75rem; font-weight: 700;
+      cursor: pointer; transition: all var(--t);
+    }
+    .filter-chip:hover { border-color: var(--border-strong); background-color: var(--b2); }
+    .filter-chip.active { background-color: var(--accent-light); color: var(--p); border-color: var(--p); }
+  </style>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-wrapper">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main-content">
+
+      <!-- ★ TOPBAR ★ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></button>
+          <div class="topbar-title">Cuartos</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-icon" id="themeToggle" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+          </button>
+          <button class="btn-icon" id="notifBtn">
+            <span class="material-symbols-rounded">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- ★ PAGE HEADER ★ -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); margin-bottom:var(--sp-8);">
+          <div>
+            <h1 style="font-size: 2.25rem; font-weight: 900; color: var(--bc);">Gestión de Cuartos</h1>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;" id="cuartosCount">Cargando unidades...</p>
+          </div>
+          <div style="display:flex; gap:var(--sp-3); flex-shrink:0;">
+            <button class="btn btn-secondary" onclick="App.showToast('Función de exportar próximamente','info')">
+              <span class="material-symbols-rounded">download</span> Exportar
+            </button>
+            <button class="btn btn-primary" onclick="CuartosCRUD.openCreate()">
+              <span class="material-symbols-rounded">add_home</span> Nuevo Cuarto
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTROS -->
+        <div class="filter-row" id="filtros">
+          <button class="filter-chip active" data-filter="todos"><span class="material-symbols-rounded" style="font-size:18px">grid_view</span> Todos</button>
+          <button class="filter-chip" data-filter="ocupado"><span class="material-symbols-rounded" style="font-size:18px">person_check</span> Ocupados</button>
+          <button class="filter-chip" data-filter="disponible"><span class="material-symbols-rounded" style="font-size:18px">meeting_room</span> Disponibles</button>
+          <button class="filter-chip" data-filter="mantenimiento"><span class="material-symbols-rounded" style="font-size:18px">build</span> Mantenimiento</button>
+        </div>
+
+        <!-- CARDS GRID -->
+        <div class="room-cards" id="roomCards"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================================
+       MODAL — Crear / Editar Cuarto
+       ================================ -->
+  <div class="modal-overlay" id="modalCuarto">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalCuartoTitle">Nuevo Cuarto</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Número <span class="required">*</span></label>
+            <input class="form-input" id="fNumero" placeholder="ej. 101">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Piso <span class="required">*</span></label>
+            <select class="form-select" id="fPiso">
+              <option value="1">Piso 1</option>
+              <option value="2">Piso 2</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tipo <span class="required">*</span></label>
+            <select class="form-select" id="fTipo" onchange="previewPrecio()">
+              <option value="sin_bano">Sin baño — S/. 300/mes</option>
+              <option value="con_bano">Con baño — S/. 350/mes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select class="form-select" id="fEstado">
+              <option value="disponible">Disponible</option>
+              <option value="ocupado">Ocupado</option>
+              <option value="mantenimiento">En mantenimiento</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-textarea" id="fDescripcion" placeholder="Describe las comodidades..."></textarea>
+        </div>
+        <div style="padding:var(--sp-4); background:var(--accent-light); border:1px solid var(--p); border-radius:var(--radius-lg); display:flex; align-items:center; justify-content:space-between;">
+          <span style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">Costo sugerido:</span>
+          <span style="font-size:1.125rem; font-weight:900; color:var(--p);" id="fPrecioPreview">S/. 300/mes</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" onclick="CuartosCRUD.save()">
+          <span class="material-symbols-rounded">check</span> <span id="btnCuartoLabel">Guardar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Confirmar Eliminación
+       ================================ -->
+  <div class="modal-overlay" id="modalEliminar">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <div class="modal-title">Eliminar Cuarto</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body" style="text-align:center; padding:var(--sp-8) var(--sp-6);">
+        <span class="material-symbols-rounded" style="font-size:3rem; color:var(--er); opacity:.8; display:block; margin-bottom:var(--sp-4);">delete_forever</span>
+        <p id="deleteMsg" style="font-size: 1.125rem; font-weight: 700; color: var(--bc); margin-bottom: 8px;"></p>
+        <p style="font-size: 0.875rem; color: var(--text-secondary);">Esta unidad será removida permanentemente.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">
+          <span class="material-symbols-rounded">delete</span> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    App.init();
+    Sidebar.init('cuartos.html');
+
+    let currentFilter = 'todos';
+    const iconMap = { ocupado: 'home_pin', disponible: 'lock_open', mantenimiento: 'handyman' };
+
+    /* ---------- RENDER ---------- */
+    function renderCards(filter) {
+      currentFilter = filter;
+      const list = filter === 'todos'
+        ? APP_DATA.cuartos
+        : APP_DATA.cuartos.filter(c => c.estado === filter);
+
+      const total     = APP_DATA.cuartos.length;
+      const ocupados  = APP_DATA.cuartos.filter(c => c.estado === 'ocupado').length;
+      const dispons   = APP_DATA.cuartos.filter(c => c.estado === 'disponible').length;
+      
+      const countEl = document.getElementById('cuartosCount');
+      if (countEl) countEl.textContent = `${total} cuartos totales · ${ocupados} ocupados · ${dispons} libres`;
+
+      const el = document.getElementById('roomCards');
+      if (!el) return;
+      if (!list.length) {
+        el.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+          <span class="material-symbols-rounded">search_off</span><p>No se encontraron cuartos con este criterio</p></div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(c => {
+        const inq = Utils.inquilinoByCuarto(c.id);
+        const tenantBlock = inq
+          ? `<div class="room-tenant">
+               <div class="avatar avatar-sm" style="background:${Utils.gradient(inq.nombre)}">${Utils.initials(inq.nombre)}</div>
+               <div>
+                 <div class="room-tenant-name">${inq.nombre.split(' ').slice(0,2).join(' ')}</div>
+                 <div class="room-tenant-sub">${inq.universidad}</div>
+               </div>
+             </div>`
+          : `<div style="font-size:0.75rem; color:var(--text-muted); padding:var(--sp-3) 0; display:flex; align-items:center; gap:6px;">
+               <span class="material-symbols-rounded" style="font-size:16px;">person_off</span> Sin asignar
+             </div>`;
+
+        return `
+          <div class="room-card">
+            <div class="room-card-img">
+              <span class="material-symbols-rounded">${iconMap[c.estado] || 'home'}</span>
+              <div class="room-floor-tag">Piso ${c.piso}</div>
+            </div>
+            <div class="room-card-body">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--sp-3);">
+                <div class="room-card-num">Habitación ${c.numero}</div>
+                ${Utils.cuartoBadge(c.estado)}
+              </div>
+              <div class="room-card-meta">
+                <span class="material-symbols-rounded" style="font-size:16px;">${c.tipo === 'con_bano' ? 'bathtub' : 'door_sliding'}</span>
+                ${c.tipo === 'con_bano' ? 'Baño Privado' : 'Habitación Estándar'}
+              </div>
+              <div class="room-card-desc">${c.descripcion}</div>
+              ${tenantBlock}
+            </div>
+            <div class="room-card-foot">
+              <div class="room-price">${Utils.currency(c.precio)}<small>/mes</small></div>
+              <div style="display:flex; gap:var(--sp-2);">
+                <button class="btn-icon" title="Editar" onclick="CuartosCRUD.openEdit(${c.id})">
+                  <span class="material-symbols-rounded">edit</span>
+                </button>
+                <button class="btn-icon" style="color:var(--er);" title="Eliminar" onclick="CuartosCRUD.openDelete(${c.id})">
+                  <span class="material-symbols-rounded">delete</span>
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    /* ---------- FILTROS ---------- */
+    const filtrosEl = document.getElementById('filtros');
+    if (filtrosEl) {
+      filtrosEl.addEventListener('click', e => {
+        const chip = e.target.closest('.filter-chip');
+        if (!chip) return;
+        document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+        chip.classList.add('active');
+        renderCards(chip.dataset.filter);
+      });
+    }
+
+    /* ---------- PRECIO PREVIEW ---------- */
+    function previewPrecio() {
+      const tipo = document.getElementById('fTipo').value;
+      const preview = document.getElementById('fPrecioPreview');
+      if (preview) preview.textContent = tipo === 'con_bano' ? 'S/. 350.00/mes' : 'S/. 300.00/mes';
+    }
+
+    /* ---------- CRUD ---------- */
+    const CuartosCRUD = {
+      editId: null,
+
+      openCreate() {
+        this.editId = null;
+        document.getElementById('modalCuartoTitle').textContent = 'Nuevo Cuarto';
+        document.getElementById('btnCuartoLabel').textContent   = 'Guardar';
+        document.getElementById('fNumero').value      = '';
+        document.getElementById('fPiso').value        = '1';
+        document.getElementById('fTipo').value        = 'sin_bano';
+        document.getElementById('fEstado').value      = 'disponible';
+        document.getElementById('fDescripcion').value = '';
+        previewPrecio();
+        App.open('modalCuarto');
+      },
+
+      openEdit(id) {
+        this.editId = id;
+        const c = Utils.cuarto(id);
+        if (!c) return;
+        document.getElementById('modalCuartoTitle').textContent = `Editar Habitación`;
+        document.getElementById('btnCuartoLabel').textContent   = 'Actualizar';
+        document.getElementById('fNumero').value      = c.numero;
+        document.getElementById('fPiso').value        = String(c.piso);
+        document.getElementById('fTipo').value        = c.tipo;
+        document.getElementById('fEstado').value      = c.estado;
+        document.getElementById('fDescripcion').value = c.descripcion;
+        previewPrecio();
+        App.open('modalCuarto');
+      },
+
+      save() {
+        const numero = document.getElementById('fNumero').value.trim();
+        if (!numero) { App.showToast('Ingresa el número de cuarto', 'warning'); return; }
+        const piso   = parseInt(document.getElementById('fPiso').value);
+        const tipo   = document.getElementById('fTipo').value;
+        const estado = document.getElementById('fEstado').value;
+        const desc   = document.getElementById('fDescripcion').value.trim();
+        const precio = tipo === 'con_bano' ? 350 : 300;
+
+        if (this.editId) {
+          const c = Utils.cuarto(this.editId);
+          if (c) Object.assign(c, { numero, piso, tipo, estado, precio, descripcion: desc });
+          App.showToast(`Cuarto ${numero} actualizado`, 'success');
+        } else {
+          const newId = Math.max(0, ...APP_DATA.cuartos.map(c => c.id)) + 1;
+          APP_DATA.cuartos.push({ id: newId, numero, piso, tipo, precio, estado, descripcion: desc });
+          App.showToast(`Cuarto ${numero} guardado`, 'success');
+        }
+        App.close('modalCuarto');
+        renderCards(currentFilter);
+      },
+
+      openDelete(id) {
+        const c = Utils.cuarto(id);
+        if (!c) return;
+        document.getElementById('deleteMsg').textContent = `¿Eliminar Habitación ${c.numero}?`;
+        document.getElementById('confirmDeleteBtn').onclick = () => {
+          APP_DATA.cuartos = APP_DATA.cuartos.filter(x => x.id !== id);
+          App.close('modalEliminar');
+          renderCards(currentFilter);
+          App.showToast('Registro eliminado', 'success');
+        };
+        App.open('modalEliminar');
+      },
+    };
+
+    renderCards('todos');
+  </script>
+</body>
+</html>

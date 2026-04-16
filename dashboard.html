@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · Sistema de Alquiler de Cuartos</title>
+  <meta name="description" content="Panel de administración para gestionar cuartos, inquilinos, cobros y almacén de limpieza.">
+
+  <!-- ===== ESTILOS ===== -->
+  <link rel="stylesheet" href="assets/styles/variables.css">
+  <link rel="stylesheet" href="assets/styles/reset.css">
+  <link rel="stylesheet" href="assets/styles/layout.css">
+  <link rel="stylesheet" href="assets/styles/components.css">
+  <link rel="stylesheet" href="assets/styles/dashboard.css">
+  <link rel="stylesheet" href="assets/styles/tables.css">
+  <link rel="stylesheet" href="assets/styles/forms.css">
+  <link rel="stylesheet" href="assets/styles/animations.css">
+
+  <!-- Google Fonts - Material Symbols (Rounded) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Overlay móvil para cerrar sidebar -->
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div class="app-wrapper">
+
+    <!-- ==============================
+         SIDEBAR (renderizado por JS)
+         ============================== -->
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <!-- ==============================
+         CONTENIDO PRINCIPAL
+         ============================== -->
+    <main class="main-content">
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburgerBtn" aria-label="Abrir menú">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="topbar-title">Dashboard</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-icon" id="themeToggle" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+          </button>
+          <button class="btn-icon" id="notifBtn" aria-label="Notificaciones" style="position:relative;">
+            <span class="material-symbols-rounded">notifications</span>
+            <div class="notif-dot"></div>
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE CONTENT -->
+      <div class="page-content">
+
+        <!-- ---- BANNER DE BIENVENIDA ---- -->
+        <div class="welcome-banner">
+          <div class="welcome-text">
+            <div class="welcome-title">Panel de Administración</div>
+            <div class="welcome-subtitle">
+              Gestiona cuartos, inquilinos, cobros y almacén desde un solo lugar
+            </div>
+            <div style="margin-top:var(--sp-5); display:flex; gap:var(--sp-3); flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="App.open('modalNuevoCobro')">
+                <span class="material-symbols-rounded">payments</span> Registrar Pago
+              </button>
+              <a href="pages/cobros.html" class="btn btn-secondary">
+                <span class="material-symbols-rounded">list</span> Ver Cobros
+              </a>
+              <a href="pages/inquilinos.html" class="btn btn-secondary">
+                <span class="material-symbols-rounded">group</span> Inquilinos
+              </a>
+            </div>
+          </div>
+          <div class="welcome-stats" id="welcomeStats">
+            <!-- Renderizado por dashboard.js -->
+          </div>
+        </div>
+
+        <!-- ---- STAT CARDS ---- -->
+        <div class="stats-grid" id="statsGrid">
+          <!-- Renderizado por dashboard.js -->
+        </div>
+
+        <!-- ---- FILA: COBROS DEL MES + ESTADO DE CUARTOS ---- -->
+        <div class="dash-grid-2">
+
+          <!-- Cobros del Mes -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Cobros del Mes</div>
+                <div class="card-subtitle" id="cobrosMonthSub"></div>
+              </div>
+              <a href="pages/cobros.html" class="btn btn-secondary btn-sm">
+                <span class="material-symbols-rounded">arrow_forward</span> Ver todo
+              </a>
+            </div>
+            <div class="card-body">
+              <!-- Cuadros resumen -->
+              <div class="cobros-summary" id="cobrosSummary"></div>
+
+              <!-- Progress bar -->
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <span style="font-size:var(--text-xs); color:var(--text-secondary);">Progreso de cobros</span>
+                <span style="font-size:var(--text-xs); font-weight:700;" id="cobrosPct">0%</span>
+              </div>
+              <div class="progress-bar" style="margin-bottom:var(--sp-5);">
+                <div class="progress-fill" id="cobrosBar" style="width:0%"></div>
+              </div>
+
+              <!-- Montos -->
+              <div class="amounts-row">
+                <div class="amount-box">
+                  <div class="amount-box-label">Recaudado</div>
+                  <div class="amount-box-value green" id="recaudado">S/. 0</div>
+                </div>
+                <div class="amount-box">
+                  <div class="amount-box-label">Por cobrar</div>
+                  <div class="amount-box-value amber" id="porCobrar">S/. 0</div>
+                </div>
+              </div>
+
+              <!-- Filas de pago por inquilino -->
+              <div id="paymentRows"></div>
+            </div>
+          </div>
+
+          <!-- Estado de Cuartos -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Estado de Cuartos</div>
+                <div class="card-subtitle">Distribución actual</div>
+              </div>
+              <a href="pages/cuartos.html" class="btn btn-secondary btn-sm">
+                <span class="material-symbols-rounded">arrow_forward</span> Gestionar
+              </a>
+            </div>
+            <div class="card-body">
+              <!-- Gráfico donut -->
+              <div class="chart-wrap" style="height:180px; margin-bottom:var(--sp-4);">
+                <canvas id="roomsChart"></canvas>
+              </div>
+              <!-- Leyenda -->
+              <div class="chart-legend" id="roomsLegend"></div>
+
+              <div style="height:1px; background:var(--border); margin:var(--sp-4) 0;"></div>
+
+              <!-- Rejilla de cuartos -->
+              <div class="rooms-grid" id="roomsGrid"></div>
+            </div>
+          </div>
+
+        </div><!-- /.dash-grid-2 -->
+
+        <!-- ---- FILA: GRÁFICO MENSUAL + ALERTAS ---- -->
+        <div class="dash-grid-wide">
+
+          <!-- Gráfico Mensual -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Recaudación Mensual</div>
+                <div class="card-subtitle">Últimos 6 meses</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap" style="height:240px;">
+                <canvas id="monthlyChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alertas -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Alertas</div>
+                <div class="card-subtitle">Atención requerida</div>
+              </div>
+            </div>
+            <div id="alertsPanel">
+              <!-- Renderizado por dashboard.js -->
+            </div>
+          </div>
+
+        </div><!-- /.dash-grid-wide -->
+
+        <!-- ---- TABLA DE COBROS DEL MES ---- -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Cobros del Mes Actual</div>
+              <div class="card-subtitle">Detalle por inquilino</div>
+            </div>
+            <div style="display:flex; gap:var(--sp-3);">
+              <button class="btn btn-secondary btn-sm">
+                <span class="material-symbols-rounded">download</span> Exportar
+              </button>
+              <a href="pages/cobros.html" class="btn btn-primary btn-sm">
+                <span class="material-symbols-rounded">list</span> Historial
+              </a>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inquilino</th>
+                  <th>Cuarto</th>
+                  <th>Monto</th>
+                  <th>Fecha de Pago</th>
+                  <th>Método</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsTableBody">
+                <!-- Renderizado por dashboard.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /.page-content -->
+    </main><!-- /.main-content -->
+  </div><!-- /.app-wrapper -->
+
+
+  <!-- ==============================
+       MODAL — Nuevo Cobro
+       ============================== -->
+  <div class="modal-overlay" id="modalNuevoCobro">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Registrar Cobro</div>
+        <button class="modal-close" data-close-modal aria-label="Cerrar">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Inquilino <span class="required">*</span></label>
+          <select class="form-select" id="formInquilino">
+            <option value="">— Seleccionar —</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Mes <span class="required">*</span></label>
+            <input type="month" class="form-input" id="formMes">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Monto</label>
+            <input type="number" class="form-input" id="formMonto" placeholder="S/. 0.00" readonly>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fecha de Pago</label>
+            <input type="date" class="form-input" id="formFechaPago">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Método</label>
+            <select class="form-select" id="formMetodo">
+              <option value="efectivo">💵 Efectivo</option>
+              <option value="transferencia">🏦 Transferencia</option>
+              <option value="yape">📱 Yape</option>
+              <option value="plin">📱 Plin</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" id="btnGuardarCobro">
+          <span class="material-symbols-rounded">check</span> Guardar Cobro
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===== SCRIPTS ===== -->
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/sidebar.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+  <script src="assets/js/app.js"></script>
+
+  <script>
+    // Inicializar sidebar con página activa
+    Sidebar.init('dashboard.html');
+
+    // Etiqueta mes en topbar y cobros card
+    document.getElementById('cobrosMonthSub').textContent =
+      Utils.monthLabel(Utils.currentMonth());
+
+    // Poblar select de inquilinos en modal
+    const sel = document.getElementById('formInquilino');
+    APP_DATA.inquilinos.filter(i => i.estado === 'activo').forEach(i => {
+      const cuarto = Utils.cuarto(i.cuarto_id);
+      const opt = document.createElement('option');
+      opt.value = i.id;
+      opt.textContent = `${i.nombre.split(' ').slice(0,2).join(' ')} — Cuarto ${cuarto?.numero || '?'}`;
+      opt.dataset.monto = cuarto?.precio || 0;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      const opt = sel.options[sel.selectedIndex];
+      document.getElementById('formMonto').value = opt.dataset.monto || '';
+    });
+
+    // Mes actual en campo mes
+    document.getElementById('formMes').value = Utils.currentMonth();
+  </script>
+
+</body>
+</html>

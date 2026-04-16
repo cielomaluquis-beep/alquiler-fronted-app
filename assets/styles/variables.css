@@ -1,0 +1,120 @@
+/* ================================================
+   VARIABLES - Sistema de Alquiler "Casa de la Tía"
+   Tokens de diseño: colores, espaciado, tipografía
+   ================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+:root {
+  /* ================================================
+     DAISYUI SEMANTIC TOKENS (Vanilla CSS)
+     ================================================ */
+
+  /* --- LIGHT THEME (Default) --- */
+  --p:  #6366f1;           /* Primary (Indigo) */
+  --pc: #ffffff;           /* Primary Content */
+  --s:  #f472b6;           /* Secondary (Pink) */
+  --sc: #ffffff;           /* Secondary Content */
+  --a:  #2dd4bf;           /* Accent (Teal) */
+  --ac: #000000;           /* Accent Content */
+  --n:  #1f2937;           /* Neutral */
+  --nc: #f3f4f6;           /* Neutral Content */
+
+  --b1: #ffffff;           /* Base 100 (Background) */
+  --b2: #f2f5f9;           /* Base 200 */
+  --b3: #e5e7eb;           /* Base 300 */
+  --bc: #1f2937;           /* Base Content (Text) */
+
+  --in: #3b82f6;           /* Info */
+  --su: #22c55e;           /* Success */
+  --wa: #f59e0b;           /* Warning */
+  --er: #ef4444;           /* Error */
+
+  /* === DERIVED & UTILITY === */
+  --bg-primary:    var(--b1);
+  --bg-secondary:  var(--b2);
+  --bg-tertiary:   var(--b3);
+  --bg-elevated:   var(--b1);
+  --bg-hover:      rgba(99, 102, 241, 0.05);
+
+  --accent:        var(--p);
+  --accent-hover:  #4f46e5;
+  --accent-light:  rgba(99, 102, 241, 0.1);
+  --accent-glow:   rgba(99, 102, 241, 0.2);
+
+  --text-primary:   var(--bc);
+  --text-secondary: #64748b;
+  --text-muted:     #94a3b8;
+  --text-accent:    var(--p);
+
+  --border:        rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.15);
+
+  /* === SPACING & RADIUS === */
+  --sp-1: 0.25rem; --sp-2: 0.5rem;   --sp-3: 0.75rem; --sp-4: 1rem;
+  --sp-5: 1.25rem; --sp-6: 1.5rem;   --sp-8: 2rem;    --sp-10: 2.5rem;
+  --sp-12: 3rem;
+
+  --radius-sm:   0.375rem;
+  --radius-md:   0.5rem;
+  --radius-lg:   0.75rem;
+  --radius-xl:   1rem;
+  --radius-2xl:  1.5rem;
+  --radius-full: 9999px;
+
+  /* === SHADOWS === */
+  --shadow-sm:     0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:     0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+  --shadow-lg:     0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+  --shadow-xl:     0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+
+  /* === LAYOUT === */
+  --sidebar-width:  260px;
+  --header-height:  68px;
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --t: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* --- DARK THEME overrides --- */
+[data-theme="dark"] {
+  --b1: #0f172a;           /* Darker slate (Tailwind Slate 900) */
+  --b2: #1e293b;           /* Slate 800 */
+  --b3: #334155;           /* Slate 700 */
+  --bc: #f8fafc;           /* Text color */
+
+  --n:  #020617;
+  --nc: #f8fafc;
+
+  --bg-elevated:   #1e293b;
+  --bg-hover:      rgba(255, 255, 255, 0.05);
+
+  --border:        rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  --text-secondary: #94a3b8;
+  --text-muted:     #64748b;
+
+  --shadow-sm:     0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md:     0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg:     0 8px 32px rgba(0,0,0,0.5);
+
+  --p:  #818cf8;           /* Lighter Indigo for dark mode contrast */
+  --accent-light:  rgba(129, 140, 248, 0.1);
+  --accent-glow:   rgba(129, 140, 248, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin: 0;
+  transition: background-color var(--t), color var(--t);
+}
+

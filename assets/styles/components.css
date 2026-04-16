@@ -1,0 +1,326 @@
+/* ================================================
+   COMPONENTS - Botones, Cards, Badges, Avatares,
+   Stat Cards, Alertas, Progress, Hamburger
+   ================================================ */
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+  height: 3rem;
+  min-height: 3rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: all var(--t);
+  cursor: pointer;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  line-height: 1;
+  text-decoration: none;
+  background-color: var(--b3);
+  color: var(--bc);
+}
+
+.btn-primary {
+  background-color: var(--p);
+  color: var(--pc);
+  border-color: var(--p);
+}
+.btn-primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background-color: var(--bg-secondary);
+  color: var(--bc);
+  border-color: var(--border);
+}
+.btn-secondary:hover {
+  background-color: var(--b3);
+  border-color: var(--border-strong);
+}
+
+.btn-success {
+  background-color: var(--su);
+  color: #fff;
+  border-color: var(--su);
+}
+
+.btn-danger {
+  background-color: var(--er);
+  color: #fff;
+  border-color: var(--er);
+}
+
+.btn-sm {
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0 var(--sp-3);
+  font-size: 0.75rem;
+}
+
+.btn-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition: all var(--t);
+  cursor: pointer;
+}
+.btn-icon:hover {
+  background-color: var(--bg-hover);
+  color: var(--bc);
+}
+.btn-icon .material-symbols-rounded,
+.btn-icon .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+/* ============================================
+   BADGES (Pills)
+   ============================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.25rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  width: fit-content;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background-color: var(--b2);
+  color: var(--bc);
+}
+
+.badge-success { background-color: var(--su); color: #fff; border-color: var(--su); }
+.badge-warning { background-color: var(--wa); color: #fff; border-color: var(--wa); }
+.badge-danger  { background-color: var(--er); color: #fff; border-color: var(--er); }
+.badge-info    { background-color: var(--in); color: #fff; border-color: var(--in); }
+.badge-neutral { background-color: var(--n);  color: var(--nc); border-color: var(--n); }
+.badge-accent  { background-color: var(--a);  color: var(--ac); border-color: var(--a); }
+
+/* ============================================
+   CARDS
+   ============================================ */
+.card {
+  background-color: var(--b1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  transition: box-shadow var(--t), border-color var(--t);
+  display: flex;
+  flex-direction: column;
+}
+.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border);
+  gap: var(--sp-4);
+}
+.card-title { font-size: 1.125rem; font-weight: 700; color: var(--bc); }
+.card-subtitle { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 2px; }
+
+.card-body { padding: var(--sp-6); flex: 1; }
+.card-footer {
+  padding: var(--sp-4) var(--sp-6);
+  border-top: 1px solid var(--border);
+  background-color: var(--b2);
+}
+
+/* ============================================
+   STAT CARDS (DaisyUI Stats style)
+   ============================================ */
+.stat-card {
+  background-color: var(--b1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-6);
+  display: flex;
+  gap: var(--sp-4);
+  align-items: center;
+  transition: all var(--t);
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+.stat-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--accent-light);
+  color: var(--p);
+}
+.stat-icon .material-symbols-rounded { font-size: 1.75rem; }
+
+.stat-content { flex: 1; }
+.stat-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+.stat-value {
+  font-size: 1.875rem;
+  font-weight: 800;
+  color: var(--bc);
+  line-height: 1.2;
+}
+.stat-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ============================================
+   AVATAR
+   ============================================ */
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--p), #818cf8);
+  color: #fff;
+}
+.avatar-sm { width: 2rem; height: 2rem; font-size: 0.75rem; }
+
+/* ============================================
+   ALERT ITEMS
+   ============================================ */
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  transition: background-color var(--t);
+  margin-bottom: var(--sp-2);
+}
+.alert-item:hover { background-color: var(--b2); }
+
+.alert-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.alert-icon.danger  { background-color: rgba(239, 68, 68, 0.1); color: var(--er); }
+.alert-icon.warning { background-color: rgba(245, 158, 11, 0.1); color: var(--wa); }
+.alert-icon.info    { background-color: rgba(59, 130, 246, 0.1); color: var(--in); }
+.alert-icon.success { background-color: rgba(34, 197, 94, 0.1); color: var(--su); }
+
+.alert-content { flex: 1; }
+.alert-title { font-size: 0.875rem; font-weight: 700; color: var(--bc); }
+.alert-desc  { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+
+/* ============================================
+   PROGRESS BAR
+   ============================================ */
+.progress-bar {
+  height: 0.5rem;
+  background-color: var(--b3);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--p);
+  transition: width 1s ease-in-out;
+}
+
+/* ============================================
+   HAMBURGER
+   ============================================ */
+.hamburger {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.hamburger:hover { background-color: var(--b2); }
+.hamburger span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background-color: var(--bc);
+  border-radius: var(--radius-full);
+  transition: all var(--t);
+}
+@media (max-width: 1024px) { .hamburger { display: flex; } }
+
+/* ============================================
+   EMPTY STATE
+   ============================================ */
+.empty-state {
+  text-align: center;
+  padding: var(--sp-12) var(--sp-8);
+  color: var(--text-muted);
+}
+.empty-state .material-symbols-rounded { font-size: 3rem; display: block; margin-bottom: var(--sp-4); }
+.empty-state p { font-size: 0.875rem; }
+
+/* ============================================
+   ROOM PILL (cuartos en grid)
+   ============================================ */
+.room-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--b1);
+  transition: all var(--t);
+}
+.room-pill:hover { border-color: var(--p); background-color: var(--b2); }
+.room-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex-shrink: 0; }
+.room-dot.ocupado      { background-color: var(--su); }
+.room-dot.disponible   { background-color: var(--in); }
+.room-dot.mantenimiento{ background-color: var(--wa); }
+.room-num { font-size: 0.875rem; font-weight: 700; color: var(--bc); min-width: 2rem; }
+.room-tenant {
+  flex: 1;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

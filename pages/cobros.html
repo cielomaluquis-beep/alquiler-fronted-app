@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cobros · Sistema de Alquiler</title>
+  <link rel="stylesheet" href="../assets/styles/variables.css">
+  <link rel="stylesheet" href="../assets/styles/reset.css">
+  <link rel="stylesheet" href="../assets/styles/layout.css">
+  <link rel="stylesheet" href="../assets/styles/components.css">
+  <link rel="stylesheet" href="../assets/styles/tables.css">
+  <link rel="stylesheet" href="../assets/styles/forms.css">
+  <link rel="stylesheet" href="../assets/styles/animations.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <style>
+    .month-chips { display:flex; gap:var(--sp-2); flex-wrap:wrap; margin-bottom:var(--sp-8); }
+    .month-chip {
+      padding: 0.5rem 1rem; border-radius: var(--radius-full);
+      border: 1px solid var(--border); background-color: var(--b1);
+      color: var(--text-secondary); font-size: 0.75rem; font-weight: 700;
+      cursor: pointer; transition: all var(--t); text-transform: capitalize;
+    }
+    .month-chip:hover { border-color: var(--border-strong); background-color: var(--b2); }
+    .month-chip.active { background-color: var(--accent-light); color: var(--p); border-color: var(--p); }
+
+    .summary-boxes { display:grid; grid-template-columns:repeat(4,1fr); gap:var(--sp-6); margin-bottom:var(--sp-8); }
+    .sum-box {
+      background-color: var(--b1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-6);
+      text-align: center;
+      transition: transform var(--t);
+    }
+    .sum-box:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .sum-box-val { font-size: 1.875rem; font-weight: 900; margin-bottom: 2px; }
+    .sum-box-lbl { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; }
+
+    @media(max-width:1024px){ .summary-boxes{ grid-template-columns: 1fr 1fr; } }
+    @media(max-width:640px){ .summary-boxes{ grid-template-columns: 1fr 1fr; gap:var(--sp-4); } }
+  </style>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-wrapper">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main-content">
+
+      <!-- ★ TOPBAR ★ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></button>
+          <div class="topbar-title">Cobros</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-icon" id="themeToggle" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+          </button>
+          <button class="btn-icon" id="notifBtn">
+            <span class="material-symbols-rounded">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- ★ PAGE HEADER ★ -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); margin-bottom:var(--sp-8);">
+          <div>
+            <h1 style="font-size: 2.25rem; font-weight: 900; color: var(--bc);">Pagos de Inquilinos</h1>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;" id="cobrosSubtitle">Cargando cobranzas...</p>
+          </div>
+          <div style="display:flex; gap:var(--sp-3); flex-shrink:0;">
+            <button class="btn btn-secondary" onclick="App.showToast('Función de exportar próximamente','info')">
+              <span class="material-symbols-rounded">download</span> Exportar
+            </button>
+            <button class="btn btn-primary" onclick="CobrosCRUD.openCreate()">
+              <span class="material-symbols-rounded">payments</span> Registrar Pago
+            </button>
+          </div>
+        </div>
+
+        <!-- TABS DE MESES -->
+        <div class="month-chips" id="monthChips"></div>
+
+        <!-- RESUMEN DEL MES -->
+        <div class="summary-boxes" id="summaryBoxes"></div>
+
+        <!-- TABLA -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="tableTitle">Cobros del Mes</div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inquilino</th>
+                  <th>Cuarto</th>
+                  <th>Monto</th>
+                  <th>Fecha de Pago</th>
+                  <th>Método</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="cobrosBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================================
+       MODAL — Crear / Editar Cobro
+       ================================ -->
+  <div class="modal-overlay" id="modalCobro">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalCobroTitle">Registrar Pago</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Inquilino <span class="required">*</span></label>
+          <select class="form-select" id="cInquilino" onchange="CobrosCRUD.autoFillMonto()">
+            <option value="">— Seleccionar —</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Mes <span class="required">*</span></label>
+            <input type="month" class="form-input" id="cMes">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Monto (S/.)</label>
+            <input type="number" class="form-input" id="cMonto" placeholder="0.00" step="0.01">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select class="form-select" id="cEstado">
+              <option value="pagado">Pagado</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="atrasado">Atrasado</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Método</label>
+            <select class="form-select" id="cMetodo">
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia">Transferencia</option>
+              <option value="yape">Yape</option>
+              <option value="plin">Plin</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de pago</label>
+          <input type="date" class="form-input" id="cFechaPago">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" onclick="CobrosCRUD.save()">
+          <span class="material-symbols-rounded">check</span> <span id="btnCobroLabel">Guardar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Confirmar Eliminación
+       ================================ -->
+  <div class="modal-overlay" id="modalEliminarCobro">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <div class="modal-title">Eliminar Pago</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body" style="text-align:center; padding:var(--sp-8) var(--sp-6);">
+        <span class="material-symbols-rounded" style="font-size:3rem; color:var(--er); opacity:.8; display:block; margin-bottom:var(--sp-4);">delete_sweep</span>
+        <p id="deleteMsgCobro" style="font-size: 1.125rem; font-weight: 700; color: var(--bc); margin-bottom: 8px;"></p>
+        <p style="font-size: 0.875rem; color: var(--text-secondary);">El registro será eliminado del historial permanentemente.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-danger" id="confirmCobroDelete">
+          <span class="material-symbols-rounded">delete</span> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    App.init();
+    Sidebar.init('cobros.html');
+
+    // Meses únicos en cobros
+    const meses = [...new Set(APP_DATA.cobros.map(c => c.mes))].sort().reverse();
+    let activeMes = Utils.currentMonth();
+
+    /* ---------- TABS ---------- */
+    function renderTabs() {
+      const chipsEl = document.getElementById('monthChips');
+      if (!chipsEl) return;
+      chipsEl.innerHTML = '';
+      (meses.length ? meses : [activeMes]).forEach(m => {
+        const btn = document.createElement('button');
+        btn.className    = 'month-chip' + (m === activeMes ? ' active' : '');
+        btn.textContent  = Utils.monthLabel(m);
+        btn.dataset.mes  = m;
+        btn.onclick = () => {
+          chipsEl.querySelectorAll('.month-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeMes = m;
+          renderAll(m);
+        };
+        chipsEl.appendChild(btn);
+      });
+    }
+
+    /* ---------- RENDER ---------- */
+    function renderAll(mes) {
+      const cobros    = Utils.cobrosDelMes(mes);
+      const pagados   = cobros.filter(c => c.estado === 'pagado');
+      const pendientes= cobros.filter(c => c.estado === 'pendiente');
+      const atrasados = cobros.filter(c => c.estado === 'atrasado');
+      const totalRec  = pagados.reduce((s, c) => s + c.monto, 0);
+      const totalEsp  = cobros.reduce((s, c) => s + c.monto, 0);
+
+      const tableTitle = document.getElementById('tableTitle');
+      if (tableTitle) tableTitle.textContent = `Cobros — ${Utils.monthLabel(mes)}`;
+      
+      const subt = document.getElementById('cobrosSubtitle');
+      if (subt) subt.textContent = `${cobros.length} registros este mes · Recaudado: ${Utils.currency(totalRec)}`;
+
+      // Boxes
+      const summBoxes = document.getElementById('summaryBoxes');
+      if (summBoxes) {
+        summBoxes.innerHTML = `
+          <div class="sum-box">
+            <div class="sum-box-val" style="color:var(--su)">${pagados.length}</div>
+            <div class="sum-box-lbl">Pagados</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-box-val" style="color:var(--wa)">${pendientes.length}</div>
+            <div class="sum-box-lbl">Pendientes</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-box-val" style="color:var(--er)">${atrasados.length}</div>
+            <div class="sum-box-lbl">Atrasados</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-box-val" style="color:var(--p)">${Utils.currency(totalRec)}</div>
+            <div class="sum-box-lbl">Total de ${Utils.currency(totalEsp)}</div>
+          </div>`;
+      }
+
+      // Tabla
+      const body = document.getElementById('cobrosBody');
+      if (!body) return;
+      if (!cobros.length) {
+        body.innerHTML = `<tr><td colspan="7">
+          <div class="empty-state"><span class="material-symbols-rounded">receipt_long</span><p>Sin cobros registrados este mes</p></div>
+        </td></tr>`;
+        return;
+      }
+      body.innerHTML = cobros.map(c => {
+        const inq    = Utils.inquilino(c.inquilino_id);
+        const cuarto = Utils.cuarto(c.cuarto_id);
+        if (!inq || !cuarto) return '';
+        const markBtn = c.estado !== 'pagado'
+          ? `<button class="btn-icon" style="color:var(--su);" title="Marcar pagado" onclick="CobrosCRUD.markPaid(${c.id})">
+               <span class="material-symbols-rounded">check_circle</span>
+             </button>` : '';
+        return `
+          <tr>
+            <td>
+              <div class="td-user">
+                <div class="avatar avatar-sm" style="background:${Utils.gradient(inq.nombre)}">${Utils.initials(inq.nombre)}</div>
+                <div>
+                  <div class="td-user-name">${inq.nombre.split(' ').slice(0,2).join(' ')}</div>
+                  <div class="td-user-sub">${inq.universidad}</div>
+                </div>
+              </div>
+            </td>
+            <td><span style="font-weight:700; color:var(--p);">N° ${cuarto.numero}</span></td>
+            <td style="font-weight:800; color:${c.estado === 'pagado' ? 'var(--su)' : 'var(--bc)'}">${Utils.currency(c.monto)}</td>
+            <td style="font-size:0.75rem; color:var(--text-secondary);">
+              ${c.fecha_pago ? Utils.date(c.fecha_pago) : '<span style="color:var(--text-muted)">—</span>'}
+            </td>
+            <td>${Utils.metodoLabel(c.metodo)}</td>
+            <td>${Utils.cobroBadge(c.estado)}</td>
+            <td>
+              <div class="td-actions">
+                ${markBtn}
+                <button class="btn-icon" title="Editar" onclick="CobrosCRUD.openEdit(${c.id})">
+                  <span class="material-symbols-rounded">edit</span>
+                </button>
+                <button class="btn-icon" style="color:var(--er);" title="Eliminar" onclick="CobrosCRUD.openDelete(${c.id})">
+                  <span class="material-symbols-rounded">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    /* ---------- POPULATE SELECT ---------- */
+    function populateInquilinoSelect() {
+      const sel = document.getElementById('cInquilino');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">— Seleccionar inquilino —</option>';
+      APP_DATA.inquilinos.filter(i => i.estado === 'activo').forEach(i => {
+        const cuarto = Utils.cuarto(i.cuarto_id);
+        const opt    = document.createElement('option');
+        opt.value    = i.id;
+        opt.textContent = `${i.nombre.split(' ').slice(0,2).join(' ')} — Hab: ${cuarto?.numero || '?'}`;
+        opt.dataset.cuartoId = i.cuarto_id;
+        opt.dataset.precio   = cuarto?.precio || 0;
+        sel.appendChild(opt);
+      });
+    }
+
+    /* ---------- CRUD ---------- */
+    const CobrosCRUD = {
+      editId: null,
+
+      openCreate() {
+        this.editId = null;
+        document.getElementById('modalCobroTitle').textContent = 'Registrar Pago';
+        document.getElementById('btnCobroLabel').textContent   = 'Guardar';
+        populateInquilinoSelect();
+        document.getElementById('cMes').value       = activeMes;
+        document.getElementById('cEstado').value    = 'pagado';
+        document.getElementById('cMetodo').value    = 'efectivo';
+        document.getElementById('cMonto').value     = '';
+        document.getElementById('cFechaPago').value = new Date().toISOString().slice(0,10);
+        App.open('modalCobro');
+      },
+
+      openEdit(id) {
+        this.editId = id;
+        const c = APP_DATA.cobros.find(x => x.id === id);
+        if (!c) return;
+        document.getElementById('modalCobroTitle').textContent = 'Editar Pago';
+        document.getElementById('btnCobroLabel').textContent   = 'Actualizar';
+        populateInquilinoSelect();
+        document.getElementById('cInquilino').value = c.inquilino_id;
+        document.getElementById('cMes').value       = c.mes;
+        document.getElementById('cMonto').value     = c.monto;
+        document.getElementById('cEstado').value    = c.estado;
+        document.getElementById('cMetodo').value    = c.metodo || 'efectivo';
+        document.getElementById('cFechaPago').value = c.fecha_pago || '';
+        App.open('modalCobro');
+      },
+
+      autoFillMonto() {
+        const sel = document.getElementById('cInquilino');
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.precio) {
+          document.getElementById('cMonto').value = opt.dataset.precio;
+        }
+      },
+
+      markPaid(id) {
+        const c = APP_DATA.cobros.find(x => x.id === id);
+        if (c) {
+          c.estado    = 'pagado';
+          c.fecha_pago= new Date().toISOString().slice(0,10);
+          c.metodo    = 'efectivo';
+          renderAll(activeMes);
+          App.showToast('Pago registrado correctamente', 'success');
+        }
+      },
+
+      save() {
+        const inqId  = parseInt(document.getElementById('cInquilino').value);
+        const mes    = document.getElementById('cMes').value;
+        const monto  = parseFloat(document.getElementById('cMonto').value);
+        const estado = document.getElementById('cEstado').value;
+        const metodo = document.getElementById('cMetodo').value;
+        const fecha  = document.getElementById('cFechaPago').value || null;
+
+        if (!inqId)  { App.showToast('Selecciona un inquilino', 'warning'); return; }
+        if (!mes)    { App.showToast('Selecciona el mes', 'warning');       return; }
+        if (!monto)  { App.showToast('Ingresa el monto', 'warning');        return; }
+
+        const inq    = Utils.inquilino(inqId);
+        const cuartoId = inq?.cuarto_id;
+
+        if (this.editId) {
+          const c = APP_DATA.cobros.find(x => x.id === this.editId);
+          if (c) Object.assign(c, { inquilino_id: inqId, cuarto_id: cuartoId, mes, monto, estado, metodo, fecha_pago: fecha });
+          App.showToast('Pago actualizado con éxito', 'success');
+        } else {
+          const newId = Math.max(0, ...APP_DATA.cobros.map(c => c.id)) + 1;
+          APP_DATA.cobros.push({ id: newId, inquilino_id: inqId, cuarto_id: cuartoId, mes, monto, estado, fecha_pago: fecha, metodo });
+          App.showToast('Nuevo pago registrado', 'success');
+        }
+        App.close('modalCobro');
+        renderAll(activeMes);
+      },
+
+      openDelete(id) {
+        const c  = APP_DATA.cobros.find(x => x.id === id);
+        if (!c) return;
+        const inq = Utils.inquilino(c.inquilino_id);
+        document.getElementById('deleteMsgCobro').textContent =
+          `¿Eliminar pago de ${inq?.nombre.split(' ')[0] || 'Inquilino'}?`;
+        document.getElementById('confirmCobroDelete').onclick = () => {
+          APP_DATA.cobros = APP_DATA.cobros.filter(x => x.id !== id);
+          App.close('modalEliminarCobro');
+          renderAll(activeMes);
+          App.showToast('Registro eliminado con éxito', 'success');
+        };
+        App.open('modalEliminarCobro');
+      },
+    };
+
+    renderTabs();
+    renderAll(activeMes);
+  </script>
+</body>
+</html>

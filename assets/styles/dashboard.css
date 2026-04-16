@@ -1,0 +1,202 @@
+/* ================================================
+   DASHBOARD - Grids, Banner, Widgets específicos
+   del panel principal
+   ================================================ */
+
+/* ============================================
+   WELCOME BANNER
+   ============================================ */
+.welcome-banner {
+  background: linear-gradient(135deg, var(--p) 0%, #4f46e5 100%);
+  border-radius: var(--radius-2xl);
+  padding: var(--sp-8) var(--sp-10);
+  margin-bottom: var(--sp-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  position: relative;
+  overflow: hidden;
+  color: var(--pc);
+  box-shadow: var(--shadow-xl);
+}
+.welcome-banner::before {
+  content: '';
+  position: absolute;
+  top: -20%; right: -5%;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.welcome-text { position: relative; z-index: 1; }
+.welcome-title {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-bottom: var(--sp-2);
+}
+.welcome-subtitle { font-size: 1rem; opacity: 0.8; }
+
+.welcome-stats {
+  display: flex;
+  gap: var(--sp-4);
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.welcome-stat {
+  text-align: center;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-4) var(--sp-6);
+  backdrop-filter: blur(8px);
+}
+.welcome-stat-value { font-size: 1.5rem; font-weight: 800; }
+.welcome-stat-label { font-size: 0.75rem; opacity: 0.7; margin-top: 2px; }
+
+/* ============================================
+   STATS GRID
+   ============================================ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-8);
+}
+
+/* ============================================
+   DASHBOARD GRIDS
+   ============================================ */
+.dash-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-6);
+}
+.dash-grid-wide {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-6);
+}
+
+/* ============================================
+   COBROS SUMMARY (3 cajas)
+   ============================================ */
+.cobros-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.cobro-box {
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  text-align: center;
+  transition: all var(--t);
+}
+.cobro-box:hover { background-color: var(--b2); }
+.cobro-box-val { font-size: 1.5rem; font-weight: 800; margin-bottom: 2px; }
+.cobro-box-lbl { font-size: 0.75rem; color: var(--text-secondary); }
+
+.cobro-box.pagado    { border-color: var(--su); }
+.cobro-box.pagado    .cobro-box-val { color: var(--su); }
+.cobro-box.pendiente { border-color: var(--wa); }
+.cobro-box.pendiente .cobro-box-val { color: var(--wa); }
+.cobro-box.atrasado  { border-color: var(--er); }
+.cobro-box.atrasado  .cobro-box-val { color: var(--er); }
+
+/* ============================================
+   PAYMENT ROW
+   ============================================ */
+.payment-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+.payment-row:last-child { border-bottom: none; }
+.payment-row-info { flex: 1; min-width: 0; }
+.payment-row-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--bc);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.payment-row-detail { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+.payment-row-amount {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--bc);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ============================================
+   CHART CONTAINERS
+   ============================================ */
+.chart-wrap { position: relative; }
+.chart-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+}
+.legend-item { display: flex; align-items: center; gap: var(--sp-3); }
+.legend-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; flex-shrink: 0; }
+.legend-label { font-size: 0.875rem; color: var(--text-secondary); flex: 1; }
+.legend-val { font-size: 0.875rem; font-weight: 700; color: var(--bc); }
+
+/* ============================================
+   AMOUNTS ROW (recaudado / pendiente)
+   ============================================ */
+.amounts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.amount-box {
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--b2);
+  border: 1px solid var(--border);
+}
+.amount-box-label { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; }
+.amount-box-value { font-size: 1.25rem; font-weight: 800; }
+.amount-box-value.green { color: var(--su); }
+.amount-box-value.amber { color: var(--wa); }
+
+/* ============================================
+   ROOMS OVERVIEW GRID
+   ============================================ */
+.rooms-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 1280px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-grid-wide { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .dash-grid-2 { grid-template-columns: 1fr; }
+  .welcome-banner { flex-direction: column; align-items: flex-start; padding: var(--sp-6) var(--sp-8); }
+  .welcome-stats { width: 100%; }
+  .welcome-stat { flex: 1; }
+}
+@media (max-width: 640px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .cobros-summary { grid-template-columns: 1fr 1fr 1fr; }
+  .welcome-title { font-size: 1.5rem; }
+}
+@media (max-width: 420px) {
+  .stats-grid { grid-template-columns: 1fr; }
+}

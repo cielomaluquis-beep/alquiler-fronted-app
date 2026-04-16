@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inquilinos · Sistema de Alquiler</title>
+  <link rel="stylesheet" href="../assets/styles/variables.css">
+  <link rel="stylesheet" href="../assets/styles/reset.css">
+  <link rel="stylesheet" href="../assets/styles/layout.css">
+  <link rel="stylesheet" href="../assets/styles/components.css">
+  <link rel="stylesheet" href="../assets/styles/tables.css">
+  <link rel="stylesheet" href="../assets/styles/forms.css">
+  <link rel="stylesheet" href="../assets/styles/animations.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <style>
+    .search-wrap { position:relative; }
+    .search-wrap span { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); pointer-events:none; font-size: 20px; }
+    .search-wrap input { padding-left:40px; }
+    
+    /* DETAIL SLIDE */
+    .detail-panel {
+      position:fixed; right:0; top:0; bottom:0; width:400px;
+      background-color: var(--b1); border-left:1px solid var(--border);
+      z-index:200; transform:translateX(100%);
+      transition:transform var(--t-slow);
+      display:flex; flex-direction:column;
+      box-shadow: var(--shadow-2xl);
+    }
+    .detail-panel.open { transform:translateX(0); }
+    .detail-overlay {
+      position:fixed; inset:0; z-index:199;
+      background:rgba(0,0,0,0.4); backdrop-filter:blur(4px);
+      display:none; transition: opacity var(--t);
+    }
+    .detail-overlay.open { display:block; }
+    
+    .detail-header { padding:var(--sp-6); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .detail-body   { padding:var(--sp-8); flex:1; overflow-y:auto; }
+    .detail-row    { display:flex; flex-direction:column; gap:4px; margin-bottom:var(--sp-6); }
+    .detail-lbl    { font-size:0.6875rem; color:var(--text-muted); font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+    .detail-val    { font-size:0.9375rem; color:var(--bc); font-weight:600; }
+    .detail-section{ font-size:0.75rem; font-weight:900; color:var(--p); text-transform:uppercase; letter-spacing:.1em; margin:var(--sp-8) 0 var(--sp-4); padding-bottom:var(--sp-2); border-bottom:2px solid var(--accent-light); }
+  </style>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-wrapper">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main-content">
+
+      <!-- ★ TOPBAR ★ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></button>
+          <div class="topbar-title">Inquilinos</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-icon" id="themeToggle" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+          </button>
+          <button class="btn-icon" id="notifBtn">
+            <span class="material-symbols-rounded">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- ★ PAGE HEADER ★ -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); margin-bottom:var(--sp-8);">
+          <div>
+            <h1 style="font-size: 2.25rem; font-weight: 900; color: var(--bc);">Comunidad</h1>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;" id="inqCount">Cargando inquilinos...</p>
+          </div>
+          <div style="display:flex; gap:var(--sp-3); flex-shrink:0;">
+            <div class="search-wrap">
+              <span class="material-symbols-rounded">search</span>
+              <input id="searchInput" class="form-input" placeholder="Buscar por nombre o DNI..." style="width:260px;">
+            </div>
+            <button class="btn btn-primary" onclick="InquilinosCRUD.openCreate()">
+              <span class="material-symbols-rounded">person_add</span> Registrar Nuevo
+            </button>
+          </div>
+        </div>
+
+        <!-- TABLA -->
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inquilino</th>
+                  <th>Documento (DNI)</th>
+                  <th>Institución</th>
+                  <th>Habitación</th>
+                  <th>Fecha Ingreso</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="inqBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail panel overlay -->
+  <div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <div style="font-size:1.125rem; font-weight:800; color:var(--bc);">Perfil Detallado</div>
+      <button class="btn-icon" onclick="closeDetail()"><span class="material-symbols-rounded">close</span></button>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+
+  <!-- ================================
+       MODAL — Crear / Editar Inquilino
+       ================================ -->
+  <div class="modal-overlay" id="modalInquilino">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-header">
+        <div class="modal-title" id="modalInqTitle">Registrar Inquilino</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre completo <span class="required">*</span></label>
+            <input class="form-input" id="iNombre" placeholder="Nombre completo">
+          </div>
+          <div class="form-group">
+            <label class="form-label">DNI <span class="required">*</span></label>
+            <input class="form-input" id="iDni" placeholder="DNI" maxlength="8">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">WhatsApp</label>
+            <input class="form-input" id="iTelefono" placeholder="Ej. 900 000 000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" id="iEmail" type="email" placeholder="email@ejemplo.com">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Universidad</label>
+            <select class="form-select" id="iUniversidad">
+              <option value="UNSA">UNSA</option>
+              <option value="UCSM">UCSM</option>
+              <option value="UCSP">UCSP</option>
+              <option value="Otra">Otra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Carrera / Facultad</label>
+            <input class="form-input" id="iCarrera" placeholder="Nombre de la carrera">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Cuarto asignado <span class="required">*</span></label>
+            <select class="form-select" id="iCuarto">
+              <option value="">— Seleccionar —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha de contrato</label>
+            <input class="form-input" id="iIngreso" type="date">
+          </div>
+        </div>
+        
+        <div class="detail-section">Contacto de Emergencia</div>
+        <div class="form-row">
+          <div class="form-group">
+            <input class="form-input" id="iContacto" placeholder="Nombre del contacto">
+          </div>
+          <div class="form-group">
+            <input class="form-input" id="iTelEmergencia" placeholder="Teléfono de contacto">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" onclick="InquilinosCRUD.save()">
+          <span class="material-symbols-rounded">check</span> <span id="btnInqLabel">Guardar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Confirmar Eliminación
+       ================================ -->
+  <div class="modal-overlay" id="modalEliminarInq">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <div class="modal-title">Eliminar Inquilino</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body" style="text-align:center; padding:var(--sp-8) var(--sp-6);">
+        <span class="material-symbols-rounded" style="font-size:3rem; color:var(--er); opacity:.8; display:block; margin-bottom:var(--sp-4);">person_remove</span>
+        <p id="deleteMsgInq" style="font-size: 1.125rem; font-weight: 700; color: var(--bc); margin-bottom: 8px;"></p>
+        <p style="font-size: 0.875rem; color: var(--text-secondary);">Esta acción liberará automáticamente la habitación asignada.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-danger" id="confirmInqDelete">
+          <span class="material-symbols-rounded">delete</span> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    App.init();
+    Sidebar.init('inquilinos.html');
+
+    let allInquilinos = APP_DATA.inquilinos.filter(i => i.estado === 'activo');
+
+    /* ---------- RENDER TABLE ---------- */
+    function renderTable(list) {
+      const countEl = document.getElementById('inqCount');
+      if (countEl) countEl.textContent = `${list.length} residentes activos en la casa`;
+
+      const body = document.getElementById('inqBody');
+      if (!body) return;
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="7">
+          <div class="empty-state"><span class="material-symbols-rounded">group_off</span><p>No se encontraron residentes</p></div>
+        </td></tr>`;
+        return;
+      }
+
+      body.innerHTML = list.map(i => {
+        const cuarto = Utils.cuarto(i.cuarto_id);
+        return `
+          <tr>
+            <td>
+              <div class="td-user">
+                <div class="avatar avatar-sm" style="background:${Utils.gradient(i.nombre)}">${Utils.initials(i.nombre)}</div>
+                <div>
+                  <div class="td-user-name">${i.nombre}</div>
+                  <div class="td-user-sub">${i.carrera}</div>
+                </div>
+              </div>
+            </td>
+            <td style="font-variant-numeric:tabular-nums; color:var(--text-secondary);">${i.dni}</td>
+            <td><span class="badge badge-accent">${i.universidad}</span></td>
+            <td>
+              <span style="font-weight:700; color:var(--p);">Habitación ${cuarto?.numero || '—'}</span>
+              <span style="font-size:0.75rem; color:var(--text-secondary);"> · Piso ${cuarto?.piso || '?'}</span>
+            </td>
+            <td style="font-size:0.75rem; color:var(--text-secondary);">${Utils.date(i.fecha_ingreso)}</td>
+            <td><span class="badge badge-success">Activo</span></td>
+            <td>
+              <div class="td-actions">
+                <button class="btn-icon" title="Ver perfil" onclick="showDetail(${i.id})">
+                  <span class="material-symbols-rounded">visibility</span>
+                </button>
+                <button class="btn-icon" title="Editar" onclick="InquilinosCRUD.openEdit(${i.id})">
+                  <span class="material-symbols-rounded">edit</span>
+                </button>
+                <button class="btn-icon" style="color:var(--er);" title="Eliminar" onclick="InquilinosCRUD.openDelete(${i.id})">
+                  <span class="material-symbols-rounded">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    /* ---------- SEARCH ---------- */
+    const searchInp = document.getElementById('searchInput');
+    if (searchInp) {
+      searchInp.addEventListener('input', e => {
+        const q = e.target.value.toLowerCase().trim();
+        renderTable(!q ? allInquilinos : allInquilinos.filter(i =>
+          i.nombre.toLowerCase().includes(q) || i.dni.includes(q) || i.universidad.toLowerCase().includes(q)
+        ));
+      });
+    }
+
+    /* ---------- DETAIL PANEL ---------- */
+    function showDetail(id) {
+      const i = Utils.inquilino(id);
+      if (!i) return;
+      const cuarto = Utils.cuarto(i.cuarto_id);
+      const cobrosInq = APP_DATA.cobros.filter(c => c.inquilino_id === id);
+      const pagados   = cobrosInq.filter(c => c.estado === 'pagado').length;
+
+      const bodyEl = document.getElementById('detailBody');
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div style="display:flex; flex-direction:column; align-items:center; text-align:center; margin-bottom:var(--sp-8);">
+            <div class="avatar" style="width:80px; height:80px; font-size:1.75rem; background:${Utils.gradient(i.nombre)}; margin-bottom:var(--sp-4);">
+              ${Utils.initials(i.nombre)}
+            </div>
+            <div style="font-size:1.5rem; font-weight:900; color:var(--bc);">${i.nombre}</div>
+            <div style="font-size:0.875rem; color:var(--text-secondary); margin-top:2px;">${i.universidad} · ${i.carrera}</div>
+            <span class="badge badge-success" style="margin-top:12px;">Residente Activo</span>
+          </div>
+          
+          <div class="detail-section">Información de Contacto</div>
+          <div class="detail-row"><div class="detail-lbl">DNI</div><div class="detail-val">${i.dni}</div></div>
+          <div class="detail-row"><div class="detail-lbl">WhatsApp</div><div class="detail-val">${i.telefono || '—'}</div></div>
+          <div class="detail-row"><div class="detail-lbl">Email</div><div class="detail-val">${i.email || '—'}</div></div>
+          
+          <div class="detail-section">Ubicación y Contrato</div>
+          <div class="detail-row"><div class="detail-lbl">Unidad</div><div class="detail-val">Habitación ${cuarto?.numero} — Piso ${cuarto?.piso}</div></div>
+          <div class="detail-row"><div class="detail-lbl">Mensualidad</div><div class="detail-val" style="color:var(--p);">${Utils.currency(cuarto?.precio || 0)}</div></div>
+          <div class="detail-row"><div class="detail-lbl">Ingreso</div><div class="detail-val">${Utils.date(i.fecha_ingreso)}</div></div>
+          
+          <div class="detail-section">Historial de Pagos</div>
+          <div class="detail-row">
+            <div class="detail-lbl">Estado General</div>
+            <div class="detail-val" style="display:flex; align-items:center; gap:8px;">
+               <span style="color:var(--su);">${pagados} Pagados</span> · <span>${cobrosInq.length } Registros</span>
+            </div>
+          </div>
+          
+          <div class="detail-section">Contacto de Emergencia</div>
+          <div class="detail-row"><div class="detail-lbl">Nombre</div><div class="detail-val">${i.contacto_emergencia || '—'}</div></div>
+          <div class="detail-row"><div class="detail-lbl">Teléfono</div><div class="detail-val">${i.tel_emergencia || '—'}</div></div>
+          
+          <div style="margin-top:var(--sp-8); display:flex; gap:var(--sp-3);">
+            <button class="btn btn-secondary" style="flex:1;" onclick="InquilinosCRUD.openEdit(${i.id}); closeDetail();">
+              <span class="material-symbols-rounded">edit</span> Editar
+            </button>
+            <button class="btn btn-primary" style="flex:1;" onclick="App.showToast('Actualizando datos...','info'); closeDetail();">
+              <span class="material-symbols-rounded">sync</span> Sincronizar
+            </button>
+          </div>`;
+      }
+
+      document.getElementById('detailPanel').classList.add('open');
+      document.getElementById('detailOverlay').classList.add('open');
+    }
+
+    function closeDetail() {
+      document.getElementById('detailPanel').classList.remove('open');
+      document.getElementById('detailOverlay').classList.remove('open');
+    }
+
+    /* ---------- POPULATE CUARTO SELECT ---------- */
+    function populateCuartoSelect(excludeId = null) {
+      const sel = document.getElementById('iCuarto');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">— Seleccionar —</option>';
+      APP_DATA.cuartos
+        .filter(c => c.estado === 'disponible' || c.id === excludeId)
+        .forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `Hab ${c.numero} (Piso ${c.piso}) · ${Utils.currency(c.precio)}`;
+          sel.appendChild(opt);
+        });
+    }
+
+    /* ---------- CRUD ---------- */
+    const InquilinosCRUD = {
+      editId: null,
+
+      openCreate() {
+        this.editId = null;
+        document.getElementById('modalInqTitle').textContent = 'Registrar Inquilino';
+        document.getElementById('btnInqLabel').textContent   = 'Guardar';
+        ['iNombre','iDni','iTelefono','iEmail','iCarrera','iContacto','iTelEmergencia'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        const iUniv = document.getElementById('iUniversidad');
+        if (iUniv) iUniv.value = 'UNSA';
+        const iIng = document.getElementById('iIngreso');
+        if (iIng) iIng.value = new Date().toISOString().slice(0,10);
+        populateCuartoSelect();
+        App.open('modalInquilino');
+      },
+
+      openEdit(id) {
+        this.editId = id;
+        const i = Utils.inquilino(id);
+        if (!i) return;
+        document.getElementById('modalInqTitle').textContent = `Editar Inquilino`;
+        document.getElementById('btnInqLabel').textContent   = 'Actualizar';
+        document.getElementById('iNombre').value       = i.nombre;
+        document.getElementById('iDni').value          = i.dni;
+        document.getElementById('iTelefono').value     = i.telefono || '';
+        document.getElementById('iEmail').value        = i.email || '';
+        document.getElementById('iUniversidad').value  = i.universidad;
+        document.getElementById('iCarrera').value      = i.carrera;
+        document.getElementById('iIngreso').value      = i.fecha_ingreso;
+        document.getElementById('iContacto').value     = i.contacto_emergencia || '';
+        document.getElementById('iTelEmergencia').value= i.tel_emergencia || '';
+        populateCuartoSelect(i.cuarto_id);
+        document.getElementById('iCuarto').value = i.cuarto_id;
+        App.open('modalInquilino');
+      },
+
+      save() {
+        const nombre = document.getElementById('iNombre').value.trim();
+        const dni    = document.getElementById('iDni').value.trim();
+        const cuartoId = parseInt(document.getElementById('iCuarto').value);
+        if (!nombre || !dni) { App.showToast('Nombre y DNI obligatorios', 'warning'); return; }
+        if (!cuartoId)       { App.showToast('Asigna una habitación', 'warning'); return; }
+
+        const datos = {
+          nombre,
+          dni,
+          telefono:              document.getElementById('iTelefono').value.trim(),
+          email:                 document.getElementById('iEmail').value.trim(),
+          universidad:           document.getElementById('iUniversidad').value,
+          carrera:               document.getElementById('iCarrera').value.trim(),
+          cuarto_id:             cuartoId,
+          fecha_ingreso:         document.getElementById('iIngreso').value,
+          contacto_emergencia:   document.getElementById('iContacto').value.trim(),
+          tel_emergencia:        document.getElementById('iTelEmergencia').value.trim(),
+          estado:               'activo',
+        };
+
+        if (this.editId) {
+          Object.assign(Utils.inquilino(this.editId), datos);
+          App.showToast('Datos actualizados', 'success');
+        } else {
+          const newId = Math.max(0, ...APP_DATA.inquilinos.map(i => i.id)) + 1;
+          APP_DATA.inquilinos.push({ id: newId, ...datos });
+          const cuarto = Utils.cuarto(cuartoId);
+          if (cuarto) cuarto.estado = 'ocupado';
+          App.showToast('Inquilino registrado', 'success');
+        }
+
+        allInquilinos = APP_DATA.inquilinos.filter(i => i.estado === 'activo');
+        App.close('modalInquilino');
+        renderTable(allInquilinos);
+      },
+
+      openDelete(id) {
+        const i = Utils.inquilino(id);
+        if (!i) return;
+        document.getElementById('deleteMsgInq').textContent = `¿Bajar a "${i.nombre}"?`;
+        document.getElementById('confirmInqDelete').onclick = () => {
+          const cuarto = Utils.cuarto(i.cuarto_id);
+          if (cuarto) cuarto.estado = 'disponible';
+          APP_DATA.inquilinos = APP_DATA.inquilinos.filter(x => x.id !== id);
+          allInquilinos = APP_DATA.inquilinos.filter(x => x.estado === 'activo');
+          App.close('modalEliminarInq');
+          renderTable(allInquilinos);
+          App.showToast('Registro eliminado con éxito', 'success');
+        };
+        App.open('modalEliminarInq');
+      },
+    };
+
+    renderTable(allInquilinos);
+  </script>
+</body>
+</html>

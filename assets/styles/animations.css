@@ -1,0 +1,121 @@
+/* ================================================
+   ANIMATIONS - Keyframes, entradas, pulsos
+   ================================================ */
+
+/* ============================================
+   FADE IN / SLIDE UP
+   ============================================ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   PULSE / GLOW
+   ============================================ */
+@keyframes pulseRing {
+  0%   { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+/* ============================================
+   SPIN
+   ============================================ */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.spin { animation: spin 0.8s linear infinite; }
+
+/* ============================================
+   SKELETON LOADER
+   ============================================ */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    var(--bg-hover)    50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-md);
+}
+
+/* ============================================
+   PAGE CONTENT - staggered animation
+   ============================================ */
+.page-content > * {
+  animation: fadeInUp 0.4s ease both;
+}
+.page-content > *:nth-child(1) { animation-delay: 0.04s; }
+.page-content > *:nth-child(2) { animation-delay: 0.09s; }
+.page-content > *:nth-child(3) { animation-delay: 0.14s; }
+.page-content > *:nth-child(4) { animation-delay: 0.19s; }
+.page-content > *:nth-child(5) { animation-delay: 0.24s; }
+
+/* ============================================
+   PROGRESS FILL - animación de ancho
+   ============================================ */
+@keyframes growWidth {
+  from { width: 0 !important; }
+}
+.progress-fill { animation: growWidth 1.2s cubic-bezier(0.4,0,0.2,1) 0.5s both; }
+
+/* ============================================
+   STATUS DOT - live indicator
+   ============================================ */
+.status-live {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.status-live::before {
+  content: '';
+  width: 8px; height: 8px;
+  background: var(--success);
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 var(--success);
+  animation: liveRing 2s ease-out infinite;
+}
+@keyframes liveRing {
+  0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+  70%  { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+
+/* ============================================
+   NOTIFICATION DOT PULSE
+   ============================================ */
+.notif-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: pulseRing 1.8s ease-out infinite;
+}
+
+/* ============================================
+   HOVER LIFT UTILITY
+   ============================================ */
+.hover-lift {
+  transition: transform var(--t), box-shadow var(--t);
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Llaves · Sistema de Alquiler</title>
+  <link rel="stylesheet" href="../assets/styles/variables.css">
+  <link rel="stylesheet" href="../assets/styles/reset.css">
+  <link rel="stylesheet" href="../assets/styles/layout.css">
+  <link rel="stylesheet" href="../assets/styles/components.css">
+  <link rel="stylesheet" href="../assets/styles/tables.css">
+  <link rel="stylesheet" href="../assets/styles/forms.css">
+  <link rel="stylesheet" href="../assets/styles/animations.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <style>
+    .key-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:var(--sp-6); }
+    .key-card {
+      background-color: var(--b1); border: 1px solid var(--border);
+      border-radius: var(--radius-2xl); padding: var(--sp-6); transition: all var(--t);
+      display: flex; flex-direction: column; gap: var(--sp-5);
+    }
+    .key-card:hover { border-color:var(--border-strong); transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+    
+    .key-card-top { display:flex; align-items:center; justify-content:space-between; }
+    .key-room-num { font-size:1.5rem; font-weight:900; color:var(--bc); }
+    .key-icon-box { 
+      width: 48px; height: 48px; border-radius: var(--radius-lg); 
+      background-color: var(--accent-light); color: var(--p);
+      display: flex; align-items: center; justify-content: center;
+    }
+    
+    .key-tenant {
+      display:flex; align-items:center; gap:var(--sp-3);
+      padding:var(--sp-3); background:var(--b2); border-radius:var(--radius-lg);
+    }
+    .key-copies { display:flex; gap:10px; align-items:center; margin-top: 4px; }
+    .key-dot {
+      width:36px; height:36px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center; font-size:1.125rem;
+      transition: all var(--t);
+    }
+    .key-dot.entregada { background-color: var(--su); color: #fff; box-shadow: 0 2px 8px rgba(34,197,94,0.3); }
+    .key-dot.en_casa   { background-color: var(--b3); color: var(--text-muted); border: 1px dashed var(--border-strong); }
+    
+    .key-actions { display:flex; gap:var(--sp-2); margin-top: auto; }
+    
+    .summary-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--sp-6); margin-bottom:var(--sp-8); }
+    .summary-stat {
+      background-color: var(--b1); border: 1px solid var(--border);
+      border-radius: var(--radius-2xl); padding: var(--sp-6); text-align: left;
+      display: flex; align-items: center; gap: var(--sp-4);
+    }
+    .summary-stat-icon {
+      width: 54px; height: 54px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+    }
+    .summary-stat-val { font-size: 1.75rem; font-weight: 900; color: var(--bc); line-height: 1; }
+    .summary-stat-lbl { font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-wrapper">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main-content">
+
+      <!-- ★ TOPBAR ★ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></button>
+          <div class="topbar-title">Llaves</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-icon" id="themeToggle" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+          </button>
+          <button class="btn-icon" id="notifBtn">
+            <span class="material-symbols-rounded">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- ★ PAGE HEADER ★ -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); margin-bottom:var(--sp-8);">
+          <div>
+            <h1 style="font-size: 2.25rem; font-weight: 900; color: var(--bc);">Acceso y Seguridad</h1>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;">
+              Seguimiento de copias físicas por cada unidad ocupada
+            </p>
+          </div>
+        </div>
+
+        <!-- STATS RÁPIDAS -->
+        <div class="summary-stats" id="keyStats"></div>
+
+        <!-- CARDS DE LLAVES -->
+        <div class="key-grid" id="keyGrid"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================================
+       MODAL — Entregar Llave
+       ================================ -->
+  <div class="modal-overlay" id="modalEntregar">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-title">Entregar Llave</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; align-items:center; gap:var(--sp-4); padding:var(--sp-6); background:var(--accent-light); border:1px solid var(--p); border-radius:var(--radius-xl); margin-bottom:var(--sp-6);">
+          <span class="material-symbols-rounded" style="font-size:2.5rem; color:var(--p);">vpn_key</span>
+          <div>
+            <div style="font-weight:900; font-size:1.125rem; color:var(--bc);" id="entCuartoName">Unidad —</div>
+            <div style="font-size:0.875rem; color:var(--text-secondary);" id="entInquilinoName">Cargando...</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha del préstamo</label>
+          <input type="date" class="form-input" id="entFecha">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observaciones de entrega</label>
+          <textarea class="form-textarea" id="entObs" placeholder="Anotar si es una copia especial..." style="min-height:80px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" onclick="LlavesCRUD.confirmarEntrega()">
+          <span class="material-symbols-rounded">key</span> Confirmar Entrega
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Devolver Llave
+       ================================ -->
+  <div class="modal-overlay" id="modalDevolver">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-title">Devolver Llave</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; align-items:center; gap:var(--sp-4); padding:var(--sp-6); background:rgba(234,179,8,0.1); border:1px solid #eab308; border-radius:var(--radius-xl); margin-bottom:var(--sp-6);">
+          <span class="material-symbols-rounded" style="font-size:2.5rem; color:#eab308;">key_off</span>
+          <div>
+            <div style="font-weight:900; font-size:1.125rem; color:var(--bc);" id="devCuartoName">Unidad —</div>
+            <div style="font-size:0.875rem; color:var(--text-secondary);" id="devInquilinoName">Cargando...</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de recepción</label>
+          <input type="date" class="form-input" id="devFecha">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado físico</label>
+          <select class="form-select" id="devEstadoLlave">
+            <option value="buena">En buen estado</option>
+            <option value="danada">Presenta daños</option>
+            <option value="perdida">No se devolvió (Pérdida)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notas adicionales</label>
+          <textarea class="form-textarea" id="devObs" style="min-height:80px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" onclick="LlavesCRUD.confirmarDevolucion()" style="background-color:#eab308; border-color:#eab308;">
+          <span class="material-symbols-rounded">restart_alt</span> Confirmar Devolución
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Editar copias
+       ================================ -->
+  <div class="modal-overlay" id="modalEditarLlave">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <div class="modal-title" id="editLlaveTitulo">Configurar Llaves</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Total copias</label>
+            <input type="number" min="1" max="10" class="form-input" id="editCopias">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Entregadas</label>
+            <input type="number" min="0" max="10" class="form-input" id="editEntregadas">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observaciones técnicas</label>
+          <textarea class="form-textarea" id="editObsLlave" style="min-height:80px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cerrar</button>
+        <button class="btn btn-primary" onclick="LlavesCRUD.guardarEdicion()">
+          <span class="material-symbols-rounded">save</span> Guardar Configuración
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    App.init();
+    Sidebar.init('llaves.html');
+
+    /* ---------- RENDER ---------- */
+    function renderLlaves() {
+      const llaves      = APP_DATA.llaves;
+      const entregadas  = llaves.reduce((s, l) => s + l.entregadas, 0);
+      const enCasa      = llaves.reduce((s, l) => s + (l.copias - l.entregadas), 0);
+      const totalCopias = llaves.reduce((s, l) => s + l.copias, 0);
+
+      const statsEl = document.getElementById('keyStats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <div class="summary-stat">
+            <div class="summary-stat-icon" style="background:var(--accent-light); color:var(--p);">
+              <span class="material-symbols-rounded">key</span>
+            </div>
+            <div>
+              <div class="summary-stat-val">${entregadas}</div>
+              <div class="summary-stat-lbl">Entregadas</div>
+            </div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-icon" style="background-color:rgba(148,163,184,0.1); color:var(--text-secondary);">
+              <span class="material-symbols-rounded">meeting_room</span>
+            </div>
+            <div>
+              <div class="summary-stat-val">${enCasa}</div>
+              <div class="summary-stat-lbl">En Oficina</div>
+            </div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-icon" style="background-color:var(--b2); color:var(--bc);">
+              <span class="material-symbols-rounded">inventory_2</span>
+            </div>
+            <div>
+              <div class="summary-stat-val">${totalCopias}</div>
+              <div class="summary-stat-lbl">Total Stock</div>
+            </div>
+          </div>`;
+      }
+
+      const gridEl = document.getElementById('keyGrid');
+      if (!gridEl) return;
+      
+      gridEl.innerHTML = APP_DATA.llaves.map(llave => {
+        const cuarto = Utils.cuarto(llave.cuarto_id);
+        const inq    = Utils.inquilinoByCuarto(llave.cuarto_id);
+
+        const dots = Array.from({ length: llave.copias }, (_, i) => {
+          const isEntregada = i < llave.entregadas;
+          return `<div class="key-dot ${isEntregada ? 'entregada' : 'en_casa'}" title="${isEntregada ? 'Entregada a residente' : 'En resguardo'}">
+            <span class="material-symbols-rounded" style="font-size:18px;">${isEntregada ? 'key' : 'key_off'}</span>
+          </div>`;
+        }).join('');
+
+        const tenantBlock = inq
+          ? `<div class="key-tenant">
+               <div class="avatar avatar-sm" style="background:${Utils.gradient(inq.nombre)}">${Utils.initials(inq.nombre)}</div>
+               <div style="overflow:hidden">
+                 <div style="font-size:0.8125rem; font-weight:800; color:var(--bc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${inq.nombre}</div>
+                 <div style="font-size:0.75rem; color:var(--text-secondary);">${inq.universidad}</div>
+               </div>
+             </div>`
+          : `<div style="font-size:0.75rem; color:var(--text-muted); padding:var(--sp-2) 0; display:flex; align-items:center; gap:6px;">
+               <span class="material-symbols-rounded" style="font-size:16px;">lock_open</span> Sin residente asignado
+             </div>`;
+
+        const canDeliver = llave.entregadas < llave.copias && inq;
+        const canReturn  = llave.entregadas > 0;
+
+        return `
+          <div class="key-card">
+            <div class="key-card-top">
+              <div>
+                <div class="key-room-num">Unidad ${cuarto?.numero}</div>
+                <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px; font-weight:600;">
+                  Piso ${cuarto?.piso} · ${llave.copias} juegos totales
+                </div>
+              </div>
+              <div class="key-icon-box">
+                <span class="material-symbols-rounded">vpn_key</span>
+              </div>
+            </div>
+
+            ${tenantBlock}
+
+            <div>
+              <div style="font-size:0.6875rem; color:var(--text-muted); font-weight:800; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:var(--sp-3);">
+                Estado de copias (${llave.entregadas}/${llave.copias})
+              </div>
+              <div class="key-copies">${dots}</div>
+            </div>
+
+            <div class="key-actions">
+              <button class="btn btn-secondary btn-sm" style="flex:1;" ${!canDeliver ? 'disabled' : ''}
+                onclick="LlavesCRUD.openEntregar(${llave.cuarto_id})">
+                <span class="material-symbols-rounded" style="font-size:16px;">output</span> Entregar
+              </button>
+              <button class="btn btn-secondary btn-sm" style="flex:1;" ${!canReturn ? 'disabled' : ''}
+                onclick="LlavesCRUD.openDevolver(${llave.cuarto_id})">
+                <span class="material-symbols-rounded" style="font-size:16px;">login</span> Recibir
+              </button>
+              <button class="btn-icon" title="Ajustar stock" onclick="LlavesCRUD.openEditar(${llave.cuarto_id})">
+                <span class="material-symbols-rounded">settings</span>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    /* ---------- CRUD ---------- */
+    const LlavesCRUD = {
+      activeCuartoId: null,
+
+      openEntregar(cuarto_id) {
+        this.activeCuartoId = cuarto_id;
+        const cuarto = Utils.cuarto(cuarto_id);
+        const inq    = Utils.inquilinoByCuarto(cuarto_id);
+        const entC = document.getElementById('entCuartoName');
+        const entI = document.getElementById('entInquilinoName');
+        if (entC) entC.textContent = `Habitación ${cuarto?.numero} — Piso ${cuarto?.piso}`;
+        if (entI) entI.textContent = inq?.nombre || 'Residente no identificado';
+        
+        const entF = document.getElementById('entFecha');
+        if (entF) entF.value = new Date().toISOString().slice(0,10);
+        const entO = document.getElementById('entObs');
+        if (entO) entO.value = '';
+        App.open('modalEntregar');
+      },
+
+      confirmarEntrega() {
+        const llave = APP_DATA.llaves.find(l => l.cuarto_id === this.activeCuartoId);
+        if (llave && llave.entregadas < llave.copias) {
+          llave.entregadas++;
+          llave.estado = 'entregada';
+          App.showToast('Entrega registrada exitosamente', 'success');
+        }
+        App.close('modalEntregar');
+        renderLlaves();
+      },
+
+      openDevolver(cuarto_id) {
+        this.activeCuartoId = cuarto_id;
+        const cuarto = Utils.cuarto(cuarto_id);
+        const inq    = Utils.inquilinoByCuarto(cuarto_id);
+        const devC = document.getElementById('devCuartoName');
+        const devI = document.getElementById('devInquilinoName');
+        if (devC) devC.textContent  = `Habitación ${cuarto?.numero} — Piso ${cuarto?.piso}`;
+        if (devI) devI.textContent = inq?.nombre || 'Residente vinculado';
+        
+        const devF = document.getElementById('devFecha');
+        if (devF) devF.value = new Date().toISOString().slice(0,10);
+        const devO = document.getElementById('devObs');
+        if (devO) devO.value = '';
+        App.open('modalDevolver');
+      },
+
+      confirmarDevolucion() {
+        const llave = APP_DATA.llaves.find(l => l.cuarto_id === this.activeCuartoId);
+        if (llave && llave.entregadas > 0) {
+          llave.entregadas--;
+          if (llave.entregadas === 0) llave.estado = 'en_casa';
+          App.showToast('Devolución procesada correctamente', 'success');
+        }
+        App.close('modalDevolver');
+        renderLlaves();
+      },
+
+      openEditar(cuarto_id) {
+        this.activeCuartoId = cuarto_id;
+        const llave  = APP_DATA.llaves.find(l => l.cuarto_id === cuarto_id);
+        const cuarto = Utils.cuarto(cuarto_id);
+        const editT = document.getElementById('editLlaveTitulo');
+        if (editT) editT.textContent = `Configuración — Hab ${cuarto?.numero}`;
+        
+        const editC = document.getElementById('editCopias');
+        const editE = document.getElementById('editEntregadas');
+        const editO = document.getElementById('editObsLlave');
+        if (editC) editC.value = llave?.copias || 1;
+        if (editE) editE.value = llave?.entregadas || 0;
+        if (editO) editO.value = llave?.obs || '';
+        App.open('modalEditarLlave');
+      },
+
+      guardarEdicion() {
+        const llave = APP_DATA.llaves.find(l => l.cuarto_id === this.activeCuartoId);
+        if (llave) {
+          llave.copias     = parseInt(document.getElementById('editCopias').value) || 1;
+          llave.entregadas = parseInt(document.getElementById('editEntregadas').value) || 0;
+          llave.estado     = llave.entregadas > 0 ? 'entregada' : 'en_casa';
+          llave.obs        = document.getElementById('editObsLlave').value;
+          App.showToast('Configuración de stock guardada', 'success');
+        }
+        App.close('modalEditarLlave');
+        renderLlaves();
+      },
+    };
+
+    renderLlaves();
+  </script>
+</body>
+</html>

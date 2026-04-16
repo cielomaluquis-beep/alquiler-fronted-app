@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Almacén · Sistema de Alquiler</title>
+  <link rel="stylesheet" href="../assets/styles/variables.css">
+  <link rel="stylesheet" href="../assets/styles/reset.css">
+  <link rel="stylesheet" href="../assets/styles/layout.css">
+  <link rel="stylesheet" href="../assets/styles/components.css">
+  <link rel="stylesheet" href="../assets/styles/tables.css">
+  <link rel="stylesheet" href="../assets/styles/forms.css">
+  <link rel="stylesheet" href="../assets/styles/animations.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <style>
+    .product-grid {
+      display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+      gap:var(--sp-6); margin-bottom:var(--sp-8);
+    }
+    .product-card {
+      background-color: var(--b1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-6);
+      transition: all var(--t);
+    }
+    .product-card:hover { border-color:var(--border-strong); transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+    .product-card.low   { border-color:var(--er); background:rgba(239,68,68,.03); }
+    .product-name  { font-size: 1.125rem; font-weight: 800; color: var(--bc); margin-bottom: 2px; }
+    .product-cat   { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: var(--sp-4); }
+    .product-stock { display:flex; align-items:baseline; gap:6px; margin-bottom:var(--sp-2); }
+    .product-stock-val { font-size: 2rem; font-weight: 900; }
+    .product-stock-unit{ font-size: 0.8125rem; color: var(--text-secondary); }
+    .product-stock-min { margin-left:auto; font-size: 0.75rem; color: var(--text-muted); }
+    .product-actions { display:flex; gap:var(--sp-2); margin-top:var(--sp-5); }
+    
+    .alert-banner {
+      background-color: var(--b1);
+      border: 1px solid var(--er);
+      border-left: 4px solid var(--er);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-4) var(--sp-6);
+      margin-bottom: var(--sp-6);
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      flex-wrap: wrap;
+    }
+    .alert-banner-title { font-size: 0.875rem; font-weight: 700; color: var(--er); flex-shrink: 0; }
+    .alert-product-tag {
+      display:flex; align-items:center; gap:var(--sp-2);
+      padding:4px 12px; border-radius:var(--radius-full);
+      background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.1);
+      font-size: 0.75rem; font-weight: 700; color: var(--er);
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+  <div class="app-wrapper">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main-content">
+
+      <!-- ★ TOPBAR ★ -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></button>
+          <div class="topbar-title">Almacén</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-icon" id="themeToggle" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+          </button>
+          <button class="btn-icon" id="notifBtn">
+            <span class="material-symbols-rounded">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- ★ PAGE HEADER ★ -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); margin-bottom:var(--sp-8);">
+          <div>
+            <h1 style="font-size: 2.25rem; font-weight: 900; color: var(--bc);">Inventario</h1>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;" id="almacenSubtitle">Cargando datos...</p>
+          </div>
+          <div style="display:flex; gap:var(--sp-3); flex-shrink:0;">
+            <button class="btn btn-secondary" onclick="AlmacenCRUD.openRegistrarMovimiento('salida')">
+              <span class="material-symbols-rounded">remove_circle</span> Registrar Uso
+            </button>
+            <button class="btn btn-primary" onclick="AlmacenCRUD.openCreate()">
+              <span class="material-symbols-rounded">add</span> Nuevo Producto
+            </button>
+          </div>
+        </div>
+
+        <!-- ALERTA BAJO STOCK -->
+        <div id="lowStockBanner"></div>
+
+        <!-- PRODUCTOS -->
+        <div class="product-grid" id="productGrid"></div>
+
+        <!-- HISTORIAL -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Movimientos Recientes</div>
+              <div class="card-subtitle">Entradas y salidas de productos</div>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Fecha</th><th>Nota</th>
+                </tr>
+              </thead>
+              <tbody id="movBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================================
+       MODAL — Nuevo / Editar Producto
+       ================================ -->
+  <div class="modal-overlay" id="modalProducto">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalProductoTitle">Nuevo Producto</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del producto <span class="required">*</span></label>
+          <input class="form-input" id="pNombre" placeholder="Ej. Lejía Clorox">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Categoría</label>
+            <select class="form-select" id="pCategoria">
+              <option>Desinfectante</option>
+              <option>Detergente</option>
+              <option>Higiene</option>
+              <option>Utensilios</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidad</label>
+            <select class="form-select" id="pUnidad">
+              <option value="litros">Litros</option>
+              <option value="kg">Kilogramos</option>
+              <option value="unidades">Unidades</option>
+              <option value="rollos">Rollos</option>
+              <option value="pares">Pares</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock inicial <span class="required">*</span></label>
+            <input type="number" class="form-input" id="pStock" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stock mínimo</label>
+            <input type="number" class="form-input" id="pStockMin" min="0" placeholder="0">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" onclick="AlmacenCRUD.saveProducto()">
+          <span class="material-symbols-rounded">check</span> <span id="btnProductoLabel">Guardar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Movimiento (entrada / salida)
+       ================================ -->
+  <div class="modal-overlay" id="modalMovimiento">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <div class="modal-title" id="modalMovTitle">Agregar Stock</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Producto <span class="required">*</span></label>
+          <select class="form-select" id="mProducto">
+            <option value="">— Seleccionar —</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Cantidad <span class="required">*</span></label>
+            <input type="number" min="1" class="form-input" id="mCantidad" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha</label>
+            <input type="date" class="form-input" id="mFecha">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Motivo / nota</label>
+          <input class="form-input" id="mNota" placeholder="Ej. Compra, Limpieza...">
+        </div>
+        <input type="hidden" id="mTipo" value="entrada">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-primary" id="btnMovimiento" onclick="AlmacenCRUD.saveMovimiento()">
+          <span class="material-symbols-rounded">check</span> Registrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================
+       MODAL — Confirmar Eliminación
+       ================================ -->
+  <div class="modal-overlay" id="modalEliminarProd">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <div class="modal-title">Eliminar Producto</div>
+        <button class="btn-icon" data-close-modal><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <div class="modal-body" style="text-align:center; padding:var(--sp-8) var(--sp-6);">
+        <span class="material-symbols-rounded" style="font-size:3rem; color:var(--er); opacity:.8; display:block; margin-bottom:var(--sp-4);">delete_forever</span>
+        <p id="deleteMsgProd" style="font-size: 1.125rem; font-weight: 700; color: var(--bc); margin-bottom: 8px;"></p>
+        <p style="font-size: 0.875rem; color: var(--text-secondary);">Esta acción no se puede deshacer.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button class="btn btn-danger" id="confirmProdDelete"><span class="material-symbols-rounded">delete</span> Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    App.init();
+    Sidebar.init('almacen.html');
+
+    /* ---------- RENDER ---------- */
+    function renderAlmacen() {
+      const productos  = APP_DATA.almacen;
+      const bajos      = Utils.bajosStock();
+
+      const subt = document.getElementById('almacenSubtitle');
+      if (subt) subt.textContent = `${productos.length} productos registrados · ${bajos.length} con stock bajo`;
+
+      // Banner de alertas
+      const bannerEl = document.getElementById('lowStockBanner');
+      if (bajos.length) {
+        bannerEl.innerHTML = `
+          <div class="alert-banner">
+            <span class="material-symbols-rounded" style="color:var(--er);">warning</span>
+            <div class="alert-banner-title">⚠️ Reponer pronto:</div>
+            ${bajos.map(p => `
+              <div class="alert-product-tag">
+                <span class="material-symbols-rounded" style="font-size:14px;">inventory_2</span>
+                ${p.nombre} (${p.stock}/${p.stock_min})
+              </div>`).join('')}
+          </div>`;
+      } else {
+        bannerEl.innerHTML = `
+          <div style="display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-4) var(--sp-6); background:var(--b1); border:1px solid var(--su); border-left: 4px solid var(--su); border-radius:var(--radius-lg); margin-bottom:var(--sp-6);">
+            <span class="material-symbols-rounded" style="color:var(--su);">check_circle</span>
+            <span style="font-size:0.875rem; font-weight:700; color:var(--su);">Stock en orden — Todos los insumos están disponibles</span>
+          </div>`;
+      }
+
+      // Cards de productos
+      const grid = document.getElementById('productGrid');
+      if (grid) {
+        grid.innerHTML = productos.map(p => {
+          const pct    = Math.min(100, p.stock_min > 0 ? Math.round(p.stock / (p.stock_min * 2) * 100) : 80);
+          const isLow  = p.stock <= p.stock_min;
+          const color  = isLow ? 'var(--er)' : p.stock <= p.stock_min * 1.5 ? 'var(--wa)' : 'var(--su)';
+          const barClr = isLow ? 'var(--er)' : 'var(--p)';
+          return `
+            <div class="product-card ${isLow ? 'low' : ''}">
+              <div class="product-name">${p.nombre}</div>
+              <div class="product-cat"><span class="badge badge-neutral">${p.categoria}</span></div>
+              
+              <div class="product-stock">
+                <div class="product-stock-val" style="color:${color}">${p.stock}</div>
+                <div class="product-stock-unit">${p.unidad}</div>
+                <div class="product-stock-min">mín: ${p.stock_min}</div>
+              </div>
+              
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:${pct}%; background-color:${color};"></div>
+              </div>
+              
+              <div class="product-actions">
+                <button class="btn btn-secondary btn-sm" style="flex:1;" 
+                  onclick="AlmacenCRUD.openMovProducto(${p.id}, 'entrada')">
+                  <span class="material-symbols-rounded">add</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" style="flex:1;" 
+                  onclick="AlmacenCRUD.openMovProducto(${p.id}, 'salida')">
+                  <span class="material-symbols-rounded">remove</span>
+                </button>
+                <button class="btn-icon" onclick="AlmacenCRUD.openEdit(${p.id})">
+                  <span class="material-symbols-rounded">edit</span>
+                </button>
+                <button class="btn-icon" style="color:var(--er);" onclick="AlmacenCRUD.openDelete(${p.id})">
+                  <span class="material-symbols-rounded">delete</span>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Historial
+      const movBody = document.getElementById('movBody');
+      if (movBody) {
+        const movs = [...APP_DATA.movimientos].reverse();
+        movBody.innerHTML = movs.length
+          ? movs.map(m => {
+              const prod = APP_DATA.almacen.find(p => p.id === m.producto_id);
+              return `
+                <tr>
+                  <td><span style="font-weight:700; color:var(--bc);">${prod?.nombre || '—'}</span></td>
+                  <td>${m.tipo === 'entrada'
+                    ? '<span class="badge badge-success">Entrada</span>'
+                    : '<span class="badge badge-danger">Salida</span>'}</td>
+                  <td style="font-weight:700; color:${m.tipo === 'entrada' ? 'var(--su)' : 'var(--er)'}">
+                    ${m.tipo === 'entrada' ? '+' : '-'}${m.cantidad} ${prod?.unidad || ''}
+                  </td>
+                  <td style="font-size:0.75rem; color:var(--text-secondary);">${Utils.date(m.fecha)}</td>
+                  <td style="font-size:0.75rem; color:var(--text-secondary);">${m.nota}</td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="5"><div class="empty-state"><span class="material-symbols-rounded">history</span><p>Sin movimientos registrados</p></div></td></tr>`;
+      }
+    }
+
+    /* ---------- POPULATE SELECTS ---------- */
+    function populateProductoSelect(presel = null) {
+      const sel = document.getElementById('mProducto');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">— Seleccionar producto —</option>';
+      APP_DATA.almacen.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.nombre} (stock: ${p.stock} ${p.unidad})`;
+        if (presel && p.id === presel) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    /* ---------- CRUD ---------- */
+    const AlmacenCRUD = {
+      editProdId: null,
+
+      openCreate() {
+        this.editProdId = null;
+        document.getElementById('modalProductoTitle').textContent = 'Nuevo Producto';
+        document.getElementById('btnProductoLabel').textContent   = 'Guardar';
+        document.getElementById('pNombre').value    = '';
+        document.getElementById('pCategoria').value = 'Desinfectante';
+        document.getElementById('pUnidad').value    = 'litros';
+        document.getElementById('pStock').value     = '';
+        document.getElementById('pStockMin').value  = '';
+        App.open('modalProducto');
+      },
+
+      openEdit(id) {
+        this.editProdId = id;
+        const p = APP_DATA.almacen.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('modalProductoTitle').textContent = `Editar Producto`;
+        document.getElementById('btnProductoLabel').textContent   = 'Actualizar';
+        document.getElementById('pNombre').value    = p.nombre;
+        document.getElementById('pCategoria').value = p.categoria;
+        document.getElementById('pUnidad').value    = p.unidad;
+        document.getElementById('pStock').value     = p.stock;
+        document.getElementById('pStockMin').value  = p.stock_min;
+        App.open('modalProducto');
+      },
+
+      saveProducto() {
+        const nombre   = document.getElementById('pNombre').value.trim();
+        const stock    = parseFloat(document.getElementById('pStock').value);
+        const stockMin = parseFloat(document.getElementById('pStockMin').value) || 0;
+        if (!nombre) { App.showToast('El nombre es obligatorio', 'warning'); return; }
+
+        const datos = {
+          nombre,
+          categoria: document.getElementById('pCategoria').value,
+          unidad:    document.getElementById('pUnidad').value,
+          stock,
+          stock_min: stockMin,
+        };
+
+        if (this.editProdId) {
+          const idx = APP_DATA.almacen.findIndex(p => p.id === this.editProdId);
+          if (idx >= 0) Object.assign(APP_DATA.almacen[idx], datos);
+          App.showToast(`${nombre} actualizado`, 'success');
+        } else {
+          const newId = Math.max(0, ...APP_DATA.almacen.map(p => p.id)) + 1;
+          APP_DATA.almacen.push({ id: newId, ...datos });
+          App.showToast(`${nombre} agregado`, 'success');
+        }
+        App.close('modalProducto');
+        renderAlmacen();
+      },
+
+      openRegistrarMovimiento(tipo) {
+        document.getElementById('mTipo').value = tipo;
+        document.getElementById('modalMovTitle').textContent = tipo === 'entrada' ? 'Agregar Stock' : 'Registrar Uso';
+        document.getElementById('btnMovimiento').className  = tipo === 'entrada' ? 'btn btn-primary' : 'btn btn-danger';
+        populateProductoSelect();
+        document.getElementById('mCantidad').value = '';
+        document.getElementById('mFecha').value    = new Date().toISOString().slice(0,10);
+        document.getElementById('mNota').value     = '';
+        App.open('modalMovimiento');
+      },
+
+      openMovProducto(prodId, tipo) {
+        document.getElementById('mTipo').value = tipo;
+        document.getElementById('modalMovTitle').textContent = tipo === 'entrada' ? 'Agregar Stock' : 'Registrar Uso';
+        document.getElementById('btnMovimiento').className  = tipo === 'entrada' ? 'btn btn-primary' : 'btn btn-danger';
+        populateProductoSelect(prodId);
+        document.getElementById('mCantidad').value = '';
+        document.getElementById('mFecha').value    = new Date().toISOString().slice(0,10);
+        document.getElementById('mNota').value     = '';
+        App.open('modalMovimiento');
+      },
+
+      saveMovimiento() {
+        const prodId   = parseInt(document.getElementById('mProducto').value);
+        const cantidad = parseFloat(document.getElementById('mCantidad').value);
+        const tipo     = document.getElementById('mTipo').value;
+        const fecha    = document.getElementById('mFecha').value;
+        const nota     = document.getElementById('mNota').value.trim();
+
+        if (!prodId)   { App.showToast('Selecciona un producto', 'warning'); return; }
+        if (!cantidad) { App.showToast('Ingresa una cantidad', 'warning');   return; }
+
+        const prod = APP_DATA.almacen.find(p => p.id === prodId);
+        if (tipo === 'salida' && prod && prod.stock < cantidad) {
+          App.showToast('Stock insuficiente', 'danger'); return;
+        }
+
+        if (prod) {
+          prod.stock = tipo === 'entrada'
+            ? prod.stock + cantidad
+            : Math.max(0, prod.stock - cantidad);
+        }
+
+        const newId = Math.max(0, ...APP_DATA.movimientos.map(m => m.id)) + 1;
+        APP_DATA.movimientos.push({ id: newId, producto_id: prodId, tipo, cantidad, fecha, nota });
+
+        App.close('modalMovimiento');
+        renderAlmacen();
+        App.showToast(tipo === 'entrada' ? 'Stock agregado' : 'Uso registrado', 'success');
+      },
+
+      openDelete(id) {
+        const p = APP_DATA.almacen.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('deleteMsgProd').textContent = `¿Eliminar "${p.nombre}"?`;
+        document.getElementById('confirmProdDelete').onclick = () => {
+          APP_DATA.almacen = APP_DATA.almacen.filter(x => x.id !== id);
+          App.close('modalEliminarProd');
+          renderAlmacen();
+          App.showToast('Producto eliminado', 'success');
+        };
+        App.open('modalEliminarProd');
+      },
+    };
+
+    renderAlmacen();
+  </script>
+</body>
+</html>
